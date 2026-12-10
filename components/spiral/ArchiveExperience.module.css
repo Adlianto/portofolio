@@ -1,0 +1,855 @@
+/* Scoped CSS Module for /archive 3D Spiral Experience
+ * All `rem` values from komponen/css/main.css are converted 1:1 to `px`
+ * so Tailwind CSS v4 (1rem = 16px) in my-app is completely unaffected.
+ */
+
+.archiveRoot {
+  --sp-black: #0a0a0a;
+  --sp-white: #fafafa;
+  --sp-bg-dark: #0a0a0a;
+  --sp-bg-dark60: #0a0a0a60;
+  --sp-pop-green: #21ffc0;
+  --sp-grid-margin: 30px;
+  --sp-gap-xs: 10px;
+  --sp-radius-l: 16px;
+  --sp-radius-xl: 20px;
+  --sp-radius-full: 9999px;
+  --sp-ease-spring: linear(
+    0,
+    0.0014,
+    0.0055 1.03%,
+    0.0239,
+    0.053 3.44%,
+    0.0961 4.81%,
+    0.1957 7.39%,
+    0.4354 12.88%,
+    0.5484,
+    0.6494,
+    0.7362,
+    0.8083 23.88%,
+    0.8696,
+    0.9168 29.72%,
+    0.9368,
+    0.9536 32.81%,
+    0.9793 35.9%,
+    0.997 39.17%,
+    1.0084 42.77%,
+    1.0142 47.07%,
+    1.0144 53.43%,
+    1.0054 68.37%,
+    1.0019 77.3%,
+    0.9998 99.98%
+  );
+  --sp-ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
+
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--sp-bg-dark);
+  color: var(--sp-white);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  overscroll-behavior: none;
+  user-select: none;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.archiveRootLight {
+  background-color: #f3f2ee;
+  color: #111111;
+}
+
+.archiveRootLight .pillInner {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.archiveRootLight .pillInner h4 {
+  color: #111111;
+}
+
+.archiveRootLight .backHomeLink {
+  color: rgba(17, 17, 17, 0.72);
+}
+
+.archiveRootLight .backHomeLink:hover {
+  color: #111111;
+  background: rgba(17, 17, 17, 0.08);
+}
+
+.archiveRootLight .nextProjectTitle {
+  color: #111111;
+}
+
+.archiveRootLight .nextScrollRail {
+  background: rgba(17, 17, 17, 0.15);
+}
+
+.archiveRootLight .nextScrollThumb {
+  background: #111111;
+}
+
+.archiveRootLight .bgGrid {
+  opacity: 0.45;
+}
+
+@media screen and (max-width: 900px) {
+  .archiveRoot {
+    --sp-grid-margin: 20px;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .archiveRoot {
+    --sp-grid-margin: 15px;
+  }
+}
+
+/* Background SVG Grid & WebGL Canvas */
+.bgGrid {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.5s ease-out;
+}
+
+.webglCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  transition: opacity 0.5s ease-out;
+}
+
+.webglCanvasHide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Home Overlay Shell */
+.homeOverlay {
+  transition: opacity 0.45s ease-out;
+}
+
+.homeOverlayHide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.backBtnText {
+  display: inline-flex;
+  line-height: 1;
+}
+
+/* SolidButton (used in Project Sheet CTAs) */
+.solidButton {
+  align-items: center;
+  background-color: var(--sp-white);
+  border-radius: 50px;
+  color: var(--sp-bg-dark);
+  display: inline-flex;
+  font-size: 18px;
+  font-weight: 500;
+  padding: 14px 18px;
+  position: relative;
+  white-space: nowrap;
+  width: fit-content;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  will-change: transform;
+  transition: transform 0.25s var(--sp-ease-spring), background-color 0.25s ease;
+}
+
+.solidButton:active {
+  transform: scale(0.96);
+}
+
+.solidButton::after {
+  background-color: var(--sp-bg-dark);
+  border-radius: 50%;
+  content: "";
+  display: inline-block;
+  height: 6px;
+  margin-left: 10px;
+  width: 6px;
+  flex-shrink: 0;
+}
+
+.solidButtonDark {
+  background-color: var(--sp-bg-dark);
+  color: var(--sp-white);
+}
+
+.solidButtonDark::after {
+  background-color: var(--sp-white);
+}
+
+.solidButtonOutlineDark {
+  background: transparent;
+  color: var(--sp-bg-dark);
+  border: 1.5px solid rgba(10, 10, 10, 0.22);
+}
+
+.solidButtonOutlineDark::after {
+  background-color: var(--sp-bg-dark);
+}
+
+.solidButtonOutlineDark:hover {
+  border-color: var(--sp-bg-dark);
+}
+
+.letter {
+  display: inline-block;
+  will-change: transform;
+  transition: transform 0.28s var(--sp-ease-spring);
+}
+
+/* Project Hover Pill (bottom-center while hovering a 3D spiral card) */
+.projectHoverPill {
+  position: fixed;
+  bottom: calc(var(--sp-grid-margin) + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(18px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 22;
+  transition:
+    opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.projectHoverPillVisible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.pillInner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 6px;
+  border-radius: 999px;
+  background: rgba(23, 23, 23, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(250, 250, 250, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.pillInner img {
+  width: 44px;
+  height: 30px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+}
+
+.pillInner h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--sp-white);
+  white-space: nowrap;
+}
+
+/* Project Detail View (White Sheet + Staggered Gallery + Next Up) */
+.projectView {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(60px) scale(0.97);
+  transition:
+    opacity 0.55s ease,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: none;
+  user-select: text;
+}
+
+.projectView::-webkit-scrollbar {
+  display: none;
+}
+
+.projectViewActive {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.projectSheet {
+  position: relative;
+  background-color: var(--sp-white);
+  color: var(--sp-bg-dark);
+  border-radius: var(--sp-radius-xl);
+  margin: 18px 22px 0;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+@media screen and (max-width: 768px) {
+  .projectSheet {
+    margin: 10px 10px 0;
+    border-radius: var(--sp-radius-l);
+  }
+}
+
+.projectHero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 86vh;
+  background-color: #111111;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.projectHeroMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s var(--sp-ease-expo-out);
+}
+
+.projectHero:hover .projectHeroMedia {
+  transform: scale(1.015);
+}
+
+.projectCloseBtn {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: var(--sp-bg-dark);
+  color: var(--sp-white);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  transition: transform 0.3s var(--sp-ease-spring), background-color 0.25s ease;
+}
+
+.projectCloseBtn:hover {
+  transform: scale(0.92) rotate(90deg);
+}
+
+.projectHeroPlayHint {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 10, 10, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--sp-white);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.pulseDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sp-pop-green);
+}
+
+.projectIntro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  padding: 68px 8% 72px;
+  align-items: start;
+}
+
+@media screen and (max-width: 900px) {
+  .projectIntro {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 40px 6% 48px;
+  }
+}
+
+.projectTitleCol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.projectTitle {
+  margin: 0;
+  font-size: clamp(34px, 4.2vw, 60px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  color: var(--sp-bg-dark);
+}
+
+.projectYearTag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(10, 10, 10, 0.55);
+  background: rgba(10, 10, 10, 0.06);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.projectDescCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+.projectDescription {
+  margin: 0;
+  font-size: clamp(18px, 1.45vw, 23px);
+  font-weight: 400;
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+  color: var(--sp-bg-dark);
+  max-width: 520px;
+}
+
+.projectCtaGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.projectGallery {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  padding: 16px 8% 96px;
+}
+
+.styleframeRow {
+  display: flex;
+  width: 100%;
+}
+
+.alignLeft {
+  justify-content: flex-start;
+}
+
+.alignRight {
+  justify-content: flex-end;
+}
+
+.styleframeCard {
+  width: 48%;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: #ececec;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  transition: transform 0.5s var(--sp-ease-expo-out), box-shadow 0.4s ease;
+}
+
+.styleframeCard:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.12);
+}
+
+.styleframeCard img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+@media screen and (max-width: 900px) {
+  .projectGallery {
+    gap: 28px;
+    padding: 8px 6% 56px;
+  }
+  .styleframeCard {
+    width: 100%;
+  }
+}
+
+/* Next Up Dark Grid Section */
+.projectNextSection {
+  min-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 56px 24px 72px;
+  position: relative;
+}
+
+.backHomeLink {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(250, 250, 250, 0.72);
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.backHomeLink:hover {
+  color: var(--sp-white);
+  background: rgba(250, 250, 250, 0.08);
+}
+
+.nextProjectStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  margin: auto 0;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+.nextCardWrap {
+  position: relative;
+  width: clamp(290px, 50vw, 720px);
+  aspect-ratio: 16 / 9;
+}
+
+.nextCardMediaBox {
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #171717;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.nextCardMediaBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.65s var(--sp-ease-expo-out);
+}
+
+.nextProjectStage:hover .nextCardMediaBox img {
+  transform: scale(1.045);
+}
+
+.badgeNextUp {
+  position: absolute;
+  bottom: -14px;
+  left: -34px;
+  background-color: var(--sp-white);
+  color: var(--sp-bg-dark);
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-weight: 500;
+  padding: 11px 22px;
+  border-radius: 999px;
+  transform: rotate(8deg);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 0.45s var(--sp-ease-spring);
+}
+
+.badgeKeepScrolling {
+  position: absolute;
+  top: -16px;
+  right: -36px;
+  background-color: var(--sp-pop-green);
+  color: var(--sp-bg-dark);
+  font-size: clamp(16px, 1.5vw, 22px);
+  font-weight: 500;
+  padding: 11px 22px;
+  border-radius: 999px;
+  transform: rotate(-7deg);
+  box-shadow: 0 12px 28px rgba(33, 255, 192, 0.22);
+  pointer-events: none;
+  transition: transform 0.45s var(--sp-ease-spring);
+}
+
+.nextProjectStage:hover .badgeNextUp {
+  transform: rotate(4deg) scale(1.05);
+}
+
+.nextProjectStage:hover .badgeKeepScrolling {
+  transform: rotate(-3deg) scale(1.05);
+}
+
+@media screen and (max-width: 768px) {
+  .badgeNextUp {
+    left: -8px;
+    bottom: -12px;
+  }
+  .badgeKeepScrolling {
+    right: -8px;
+    top: -12px;
+  }
+}
+
+.nextProjectTitle {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 500;
+  color: var(--sp-white);
+  letter-spacing: -0.03em;
+}
+
+.nextScrollRail {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 46vh;
+  border-radius: 999px;
+  background: rgba(250, 250, 250, 0.14);
+  z-index: 36;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.nextScrollRailVisible {
+  opacity: 1;
+}
+
+.nextScrollThumb {
+  width: 100%;
+  height: 100%;
+  background: var(--sp-white);
+  border-radius: 999px;
+  transform-origin: top center;
+  transform: scaleY(0.15);
+  transition: transform 0.12s linear;
+}
+
+/* Mint Floating Cursor Tag */
+.cursorWrapper {
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  z-index: 80;
+  will-change: transform;
+}
+
+.cursorTag {
+  background-color: var(--sp-pop-green);
+  border-radius: 50px;
+  color: var(--sp-bg-dark);
+  font-size: 20px;
+  font-weight: 500;
+  padding: 8px 18px;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.cursorTagVisible {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Fullscreen HLS Video Player & 4-Thumb Scrubber */
+.playerWrapper {
+  background-color: var(--sp-bg-dark);
+  background-position: center;
+  background-size: cover;
+  inset: 0;
+  overflow: hidden;
+  position: fixed;
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.38s ease;
+}
+
+.playerWrapperActive {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.playerWrapper::after {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: rgba(10, 10, 10, 0.62);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.videoContainer {
+  height: 100%;
+  position: relative;
+  width: 100%;
+  z-index: 50;
+  cursor: pointer;
+}
+
+.videoElement {
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  width: 100%;
+  display: block;
+}
+
+.mobileClose {
+  align-items: center;
+  background-color: var(--sp-pop-green);
+  border-radius: 50%;
+  color: var(--sp-bg-dark);
+  display: flex;
+  height: 48px;
+  justify-content: center;
+  position: absolute;
+  right: var(--sp-grid-margin);
+  top: var(--sp-grid-margin);
+  width: 48px;
+  z-index: 65;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.25s var(--sp-ease-spring);
+}
+
+.mobileClose:hover {
+  transform: scale(0.92);
+}
+
+.videoControls {
+  bottom: 30px;
+  justify-content: center;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+}
+
+.videoControlsInner {
+  align-items: center;
+  display: flex;
+  background-color: var(--sp-white);
+  border-radius: var(--sp-radius-xl);
+  gap: 6px;
+  margin: 0 20px;
+  padding: var(--sp-gap-xs);
+  pointer-events: auto;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+.ctrlBtn {
+  align-items: center;
+  border-radius: var(--sp-radius-full);
+  color: var(--sp-white);
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  height: 48px;
+  justify-content: center;
+  position: relative;
+  width: 48px;
+  border: none;
+  background: transparent;
+}
+
+.ctrlBtn svg {
+  position: relative;
+  z-index: 2;
+}
+
+.ctrlBtnBg {
+  background-color: var(--sp-bg-dark);
+  border-radius: var(--sp-radius-full);
+  height: 100%;
+  position: absolute;
+  transition: transform 0.15s ease-out;
+  width: 100%;
+}
+
+.ctrlBtn:hover .ctrlBtnBg {
+  transform: scale(0.9);
+}
+
+.progressThumbs {
+  border-radius: 10px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-left: var(--sp-gap-xs);
+  overflow: hidden;
+  pointer-events: all;
+  position: relative;
+  background: #171717;
+  min-width: 240px;
+}
+
+.progressOverlay {
+  background: var(--sp-bg-dark60);
+  border-left: 3px solid var(--sp-white);
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform-origin: center right;
+  transform: scaleX(1);
+  transition: transform 0.18s linear;
+  width: 100%;
+  pointer-events: none;
+}
+
+.thumb img {
+  display: block;
+  height: 48px;
+  width: 84px;
+  object-fit: cover;
+}
+
+@media screen and (max-width: 600px) {
+  .progressThumbs {
+    min-width: 160px;
+  }
+  .thumb img {
+    width: 46px;
+  }
+}

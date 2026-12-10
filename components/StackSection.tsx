@@ -71,7 +71,11 @@ const CORE_SKILLS: CoreSkill[] = [
   },
 ];
 
-export default function StackSection() {
+export default function StackSection({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -137,29 +141,35 @@ export default function StackSection() {
   }, []);
 
   return (
-    <section
+    <div
       id="stack"
-      ref={sectionRef}
-      className="relative w-full overflow-hidden border-t border-black/[0.08] bg-[#F3F2EE] py-24 text-[#111111] lg:py-32 dark:border-white/[0.06] dark:bg-[#0B0B0B] dark:text-white"
+      ref={sectionRef as React.RefObject<HTMLDivElement>}
+      className={
+        embedded
+          ? "relative z-10 mt-20 lg:mt-28"
+          : "relative w-full overflow-hidden border-t border-black/[0.08] bg-[#F3F2EE] py-24 text-[#111111] lg:py-32 dark:border-white/[0.06] dark:bg-[#0B0B0B] dark:text-white"
+      }
     >
-      {/* Harmonic 34px Dot-Matrix Background */}
-      <div
-        ref={dotGridRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-y-12 inset-x-0 opacity-60 will-change-transform"
-        style={{
-          backgroundImage: isDark
-            ? "radial-gradient(circle, rgba(255,255,255,0.055) 1px, transparent 1.2px)"
-            : "radial-gradient(circle, rgba(17,17,17,0.085) 1px, transparent 1.2px)",
-          backgroundSize: "34px 34px",
-        }}
-      />
+      {/* Harmonic 34px Dot-Matrix Background (only when standalone) */}
+      {!embedded && (
+        <div
+          ref={dotGridRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-y-12 inset-x-0 opacity-60 will-change-transform"
+          style={{
+            backgroundImage: isDark
+              ? "radial-gradient(circle, rgba(255,255,255,0.055) 1px, transparent 1.2px)"
+              : "radial-gradient(circle, rgba(17,17,17,0.085) 1px, transparent 1.2px)",
+            backgroundSize: "34px 34px",
+          }}
+        />
+      )}
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-10">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
           {/* LEFT: Clean Editorial Heading */}
           <div className="lg:col-span-4">
-            <h2 className="text-[clamp(1.85rem,3.1vw,2.85rem)] font-normal leading-[1.1] tracking-[-0.035em] text-[#111111] dark:text-white">
+            <h2 className="text-[clamp(2rem,3.4vw,3.2rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[#111111] dark:text-white">
               Core Stack
             </h2>
             <p className="mt-4 max-w-sm text-[14.5px] leading-[1.65] text-neutral-600 dark:text-white/55">
@@ -183,7 +193,7 @@ export default function StackSection() {
                     }`}
                   >
                     <div className="sm:w-48 sm:shrink-0">
-                      <span className="text-[17px] font-medium tracking-[-0.02em] text-[#111111] dark:text-white">
+                      <span className="text-[18px] font-semibold tracking-[-0.025em] text-[#111111] dark:text-white">
                         {skill.name}
                       </span>
                     </div>
@@ -202,6 +212,6 @@ export default function StackSection() {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

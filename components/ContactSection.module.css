@@ -1,0 +1,612 @@
+.contact,
+.contact * {
+  box-sizing: border-box;
+}
+
+.contact {
+  --contact-scroll: 0;
+  --stage-bg: #f3f2ee;
+  --stage-ink: #111111;
+  --stage-ink-soft: rgba(17, 17, 17, 0.55);
+  --stage-line: rgba(17, 17, 17, 0.24);
+  --stage-watermark: rgba(17, 17, 17, 0.055);
+  --stage-glow: rgba(255, 255, 255, 0.55);
+  --curtain-bg: #0b0b0b;
+  --curtain-ink: #f3f2ee;
+  --curtain-line: rgba(243, 242, 238, 0.34);
+
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+  min-height: 210svh;
+  position: relative;
+}
+
+/* Light Mode Page: Curtain is Cream (#F3F2EE) -> Reveals Deep Obsidian (#0D0D0F) */
+.themeLight {
+  --stage-bg: #0d0d0f;
+  --stage-ink: #f3f2ee;
+  --stage-ink-soft: rgba(243, 242, 238, 0.52);
+  --stage-line: rgba(243, 242, 238, 0.24);
+  --stage-watermark: rgba(243, 242, 238, 0.05);
+  --stage-glow: rgba(255, 255, 255, 0.05);
+  --curtain-bg: #f3f2ee;
+  --curtain-ink: #111111;
+  --curtain-line: rgba(17, 17, 17, 0.28);
+}
+
+.sticky {
+  background: radial-gradient(circle at 82% 18%, var(--stage-glow), transparent 32%),
+    var(--stage-bg);
+  grid-template-rows: auto 1fr auto;
+  height: 100svh;
+  padding: clamp(88px, 11vh, 116px) clamp(20px, 4vw, 48px) 30px;
+  display: grid;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Subtle Architectural Watermark */
+.sticky::before {
+  color: var(--stage-watermark);
+  content: attr(data-index);
+  letter-spacing: -0.11em;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 100% 100%;
+  font-size: min(46vw, 42rem);
+  font-weight: 800;
+  line-height: 0.72;
+  transition:
+    opacity 1s 0.28s,
+    transform 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.22s;
+  position: absolute;
+  bottom: -0.11em;
+  right: -0.05em;
+  transform: translateY(12%) rotate(-4deg) scale(0.86);
+}
+
+/* Scroll-Driven Curtain Layer */
+.curtain {
+  z-index: 3;
+  opacity: clamp(0, calc(1 - var(--contact-scroll) * 2.7), 1);
+  pointer-events: none;
+  will-change: opacity;
+  background: var(--curtain-bg);
+  position: absolute;
+  inset: 0;
+}
+
+/* Split-Parallax Intro Layer (ADLIANT0 / アドリアント) */
+.intro {
+  z-index: 4;
+  color: var(--curtain-ink);
+  opacity: clamp(0, calc(1 - var(--contact-scroll) * 2.7), 1);
+  pointer-events: none;
+  will-change: opacity;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(88px, 11vh, 116px) clamp(20px, 4vw, 48px) 30px;
+  display: grid;
+  position: absolute;
+  inset: 0;
+}
+
+.introEyebrow,
+.introScroll {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--curtain-line);
+  padding-top: 12px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.introTitle {
+  margin: 0;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+  align-self: center;
+  font-size: clamp(4.5rem, 12.2vw, 13.5rem);
+  font-weight: 800;
+  line-height: 0.82;
+}
+
+.introTitle span {
+  will-change: transform;
+  width: max-content;
+  display: block;
+}
+
+.introTitle span:first-child {
+  transform: translate3d(
+      calc(var(--contact-scroll) * -12vw),
+      calc(var(--contact-scroll) * -24vh),
+      0
+    )
+    rotate(calc(var(--contact-scroll) * -2deg));
+}
+
+.introTitle span:last-child {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--curtain-ink);
+  font-size: 0.72em;
+  letter-spacing: 0.04em;
+  margin-top: 0.08em;
+  transform: translate3d(
+      calc(var(--contact-scroll) * 14vw),
+      calc(var(--contact-scroll) * -32vh),
+      0
+    )
+    rotate(calc(var(--contact-scroll) * 2deg));
+  margin-left: auto;
+}
+
+.introScroll {
+  text-align: right;
+  width: min(260px, 28vw);
+  transform: translateY(calc(var(--contact-scroll) * -26px));
+  justify-self: end;
+}
+
+/* Header Row */
+.header {
+  z-index: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  position: relative;
+}
+
+.header::before {
+  content: "";
+  transform-origin: 0;
+  background: var(--stage-line);
+  height: 1px;
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: scaleX(0);
+}
+
+.headerLeft,
+.headerActions,
+.prompt {
+  opacity: 0;
+  transition:
+    opacity 0.65s,
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(18px);
+}
+
+.headerLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  transition-delay: 0.12s;
+}
+
+.headerIndex {
+  color: var(--stage-ink-soft);
+}
+
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  transition-delay: 0.18s;
+}
+
+.headerActionBtn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.72;
+  text-decoration: none;
+  transition: opacity 0.25s ease;
+}
+
+.headerActionBtn:hover,
+.headerActionBtn:focus-visible {
+  opacity: 1;
+  outline: none;
+}
+
+/* Body & Masked 3-Line Headline */
+.body {
+  z-index: 1;
+  grid-template-columns: minmax(170px, 0.26fr) minmax(0, 1fr);
+  align-content: center;
+  padding: clamp(44px, 6.5vh, 92px) 0;
+  display: grid;
+  position: relative;
+}
+
+.prompt {
+  margin: 0;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  grid-column: 1;
+  padding-top: 0.65em;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--stage-ink-soft);
+  transition-delay: 0.26s;
+}
+
+.headline {
+  margin: 0;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+  grid-column: 2;
+  font-size: clamp(3.4rem, 6.5vw, 7.6rem);
+  font-weight: 800;
+  line-height: 0.86;
+}
+
+.line {
+  margin-bottom: -0.05em;
+  padding-bottom: 0.08em;
+  display: block;
+  overflow: hidden;
+}
+
+.line > span {
+  transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.32s;
+  display: block;
+  transform: translateY(115%);
+}
+
+.line:nth-child(2) > span {
+  transition-delay: 0.42s;
+}
+
+.line:nth-child(3) > span {
+  transition-delay: 0.52s;
+}
+
+.lineLast > span {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--stage-ink);
+}
+
+/* Interactive Email Pill CTA */
+.emailCta {
+  isolation: isolate;
+  color: inherit;
+  opacity: 0;
+  border: 1.5px solid var(--stage-line);
+  border-radius: 999px;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  margin-top: clamp(42px, 6.5vh, 78px);
+  padding: 14px 16px 14px 32px;
+  text-decoration: none;
+  transition:
+    opacity 0.7s 0.54s,
+    transform 1s cubic-bezier(0.16, 1, 0.3, 1) 0.54s,
+    color 0.4s ease,
+    border-color 0.4s ease;
+  display: grid;
+  position: relative;
+  overflow: hidden;
+  transform: translateY(36px);
+}
+
+.emailCta::before {
+  z-index: -1;
+  border-radius: inherit;
+  content: "";
+  transform-origin: 100%;
+  background: var(--stage-ink);
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute;
+  inset: -1px;
+  transform: scaleX(0);
+}
+
+.emailCopy {
+  gap: 6px;
+  display: grid;
+}
+
+.emailEyebrow {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.58;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.emailAddress {
+  overflow-wrap: anywhere;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.75rem, 4vw, 4.1rem);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.emailIcon {
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  place-items: center;
+  width: clamp(58px, 6.4vw, 94px);
+  transition:
+    background 0.35s ease,
+    color 0.35s ease,
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  display: grid;
+  will-change: transform;
+}
+
+.emailIcon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.35px;
+  width: clamp(28px, 3.6vw, 52px);
+  height: clamp(28px, 3.6vw, 52px);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.emailCta:hover,
+.emailCta:focus-visible {
+  color: var(--stage-bg);
+  border-color: var(--stage-ink);
+}
+
+.emailCta:hover::before,
+.emailCta:focus-visible::before {
+  transform-origin: 0;
+  transform: scaleX(1);
+}
+
+.emailCta:hover .emailIcon,
+.emailCta:focus-visible .emailIcon {
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+}
+
+.emailCta:hover .emailIcon svg,
+.emailCta:focus-visible .emailIcon svg {
+  transform: translate(4px, -4px);
+}
+
+.emailCta:focus-visible {
+  outline-offset: 6px;
+  outline: 2px solid var(--stage-ink);
+}
+
+/* Bottom Footer Bar */
+.footerBar {
+  z-index: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0;
+  border-top: 1px solid var(--stage-line);
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-top: 16px;
+  font-size: 10px;
+  font-weight: 600;
+  transition:
+    opacity 0.65s 0.7s,
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.7s;
+  display: grid;
+  position: relative;
+  transform: translateY(20px);
+}
+
+.footerMid {
+  justify-self: center;
+  color: var(--stage-ink-soft);
+}
+
+.backTopLink {
+  color: inherit;
+  justify-self: end;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.25s ease;
+}
+
+.backTopLink:hover {
+  opacity: 0.65;
+}
+
+/* Active Visible State (progress > 0.22) */
+.contact[data-visible="true"] .sticky::before {
+  opacity: 1;
+  transform: translateY(0) rotate(0) scale(1);
+}
+
+.contact[data-visible="true"] .header::before {
+  transform: scaleX(1);
+}
+
+.contact[data-visible="true"] .headerLeft,
+.contact[data-visible="true"] .headerActions,
+.contact[data-visible="true"] .prompt,
+.contact[data-visible="true"] .emailCta,
+.contact[data-visible="true"] .footerBar {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.contact[data-visible="true"] .line > span {
+  transform: translateY(0);
+}
+
+/* Mobile Responsive (<= 640px) */
+@media (max-width: 640px) {
+  .contact {
+    min-height: 205svh;
+  }
+
+  .sticky {
+    height: 100dvh;
+    min-height: 100svh;
+    padding: 82px 20px 22px;
+  }
+
+  .sticky::before {
+    font-size: 76vw;
+    bottom: -0.04em;
+    right: -0.04em;
+  }
+
+  .intro {
+    padding: 82px 20px 22px;
+  }
+
+  .introEyebrow,
+  .introScroll {
+    padding-top: 10px;
+    font-size: 9px;
+  }
+
+  .introTitle {
+    width: 100%;
+    font-size: 16.5vw;
+    line-height: 0.88;
+  }
+
+  .introTitle span:last-child {
+    text-align: right;
+    -webkit-text-stroke-width: 1px;
+    width: 100%;
+    font-size: 0.58em;
+  }
+
+  .introScroll {
+    width: min(175px, 54vw);
+  }
+
+  .header {
+    font-size: 9.5px;
+  }
+
+  .body {
+    align-self: center;
+    width: 100%;
+    padding: clamp(28px, 6vh, 52px) 0;
+    display: block;
+  }
+
+  .prompt {
+    margin-bottom: 22px;
+    padding-top: 0;
+    font-size: 9.5px;
+  }
+
+  .headline {
+    font-size: clamp(2.6rem, 12vw, 3.85rem);
+    line-height: 0.92;
+  }
+
+  .emailCta {
+    border-radius: 22px;
+    gap: 12px;
+    margin-top: clamp(28px, 5vh, 44px);
+    padding: 12px 12px 12px 18px;
+  }
+
+  .emailAddress {
+    font-size: clamp(1rem, 4.9vw, 1.35rem);
+  }
+
+  .emailIcon {
+    width: 48px;
+  }
+
+  .emailIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .footerBar {
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    font-size: 9px;
+  }
+
+  .footerMid {
+    display: none;
+  }
+}
+
+/* Short Mobile Screens */
+@media (max-width: 640px) and (max-height: 720px) {
+  .sticky,
+  .intro {
+    padding-top: 68px;
+    padding-bottom: 16px;
+  }
+
+  .body {
+    padding: 20px 0;
+  }
+
+  .headline {
+    font-size: clamp(2.35rem, 11.2vw, 3.1rem);
+  }
+
+  .emailCta {
+    margin-top: 22px;
+  }
+
+  .emailIcon {
+    width: 44px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .contact {
+    min-height: 100svh;
+  }
+
+  .sticky {
+    position: relative;
+  }
+
+  .curtain,
+  .intro {
+    display: none;
+  }
+
+  .sticky::before,
+  .header::before,
+  .headerLeft,
+  .headerActions,
+  .prompt,
+  .line > span,
+  .emailCta,
+  .emailCta::before,
+  .emailIcon,
+  .footerBar {
+    transition: none;
+  }
+}

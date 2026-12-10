@@ -19,6 +19,7 @@ export function InteractiveVerticalMarquee({
   baseSpeed = 52,
   className = "",
 }: InteractiveVerticalMarqueeProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstHalfRef = useRef<HTMLDivElement | null>(null);
   const [isGrabbing, setIsGrabbing] = useState(false);
@@ -34,9 +35,10 @@ export function InteractiveVerticalMarquee({
   });
 
   useEffect(() => {
+    const container = containerRef.current;
     const firstHalf = firstHalfRef.current;
     const track = trackRef.current;
-    if (!firstHalf || !track) return;
+    if (!container || !firstHalf || !track) return;
 
     const measure = () => {
       const h = firstHalf.getBoundingClientRect().height;
@@ -56,8 +58,19 @@ export function InteractiveVerticalMarquee({
 
     let rafId = 0;
     let prevTime = performance.now();
+    let isInView = true;
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
     const tick = (now: number) => {
+      rafId = 0;
+      if (!isInView || document.hidden) return;
+
       const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
       prevTime = now;
 
@@ -82,15 +95,41 @@ export function InteractiveVerticalMarquee({
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const startLoop = () => {
+      if (rafId !== 0 || !isInView || document.hidden) return;
+      prevTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isInView = entries[0]?.isIntersecting ?? true;
+        if (isInView) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0 }
+    );
+    io.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       ro.disconnect();
     };
   }, [baseSpeed]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Do not hijack touch scrolling on mobile/tablet — keep interactive drag for mouse/pen only
+    if (e.pointerType === "touch") return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = physicsRef.current;
     p.isDragging = true;
@@ -133,6 +172,7 @@ export function InteractiveVerticalMarquee({
 
   return (
     <div
+      ref={containerRef}
       role="region"
       aria-label="Interactive vertical Japanese name marquee — hold to pause or drag vertically to control speed"
       onPointerDown={handlePointerDown}
@@ -145,7 +185,7 @@ export function InteractiveVerticalMarquee({
         WebkitMaskImage:
           "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
       }}
-      className={`pointer-events-auto relative h-full overflow-hidden touch-none select-none ${
+      className={`pointer-events-none relative h-full overflow-hidden touch-pan-y select-none md:pointer-events-auto ${
         isGrabbing ? "cursor-grabbing" : "cursor-grab"
       } ${className}`}
     >

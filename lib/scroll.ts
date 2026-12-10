@@ -1,22 +1,30 @@
-import type Lenis from "lenis";
+"use client";
 
-let lenisInstance: Lenis | null = null;
+import gsap from "gsap";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 
-export function setLenis(instance: Lenis | null) {
-  lenisInstance = instance;
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollToPlugin);
 }
 
-export function getLenis() {
-  return lenisInstance;
-}
-
-/** Smooth-scroll to a section selector (e.g. "#works"), using Lenis when active. */
+/** Smooth-scroll to a section selector (e.g. "#projects") using GSAP ScrollToPlugin. */
 export function scrollToSection(target: string) {
+  if (typeof window === "undefined") return;
   const el = document.querySelector<HTMLElement>(target);
   if (!el) return;
-  if (lenisInstance) {
-    lenisInstance.scrollTo(el, { duration: 1.3 });
+
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (prefersReducedMotion) {
+    el.scrollIntoView({ behavior: "auto" });
     return;
   }
-  el.scrollIntoView({ behavior: "smooth" });
+
+  gsap.to(window, {
+    duration: 1.05,
+    scrollTo: { y: el, autoKill: true },
+    ease: "power3.inOut",
+  });
 }

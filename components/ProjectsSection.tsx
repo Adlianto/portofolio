@@ -1,130 +1,85 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
+import { usePageTransition } from "./PageTransitionProvider";
+import {
+  ALL_PROJECTS,
+  FEATURED_PROJECTS,
+  type ProjectItem,
+} from "@/lib/projects";
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface ProjectItem {
-  id: string;
-  title: string;
-  year: string;
-  summary: string;
-  architecture: string[];
-  stack: string[];
-  imageSrc: string;
-  videoSrc?: string;
-  repoUrl?: string;
-  liveUrl?: string;
-}
-
-const PROJECTS: ProjectItem[] = [
-  {
-    id: "pos-accounting-suite",
-    title: "POS & Accounting Engine",
-    year: "2026",
-    summary:
-      "Point-of-Sale system integrated with a full double-entry accounting module—covering Chart of Accounts, General Journal, Ledger, and real-time Trial Balance.",
-    architecture: [
-      "Automated double-entry journal posting on every completed checkout transaction.",
-      "Inertia.js and React SPA flow backed by strict server-side validation in Laravel.",
-      "Indexed relational schema for instant balance sheet aggregation and stock audits.",
-    ],
-    stack: ["Laravel", "Inertia.js", "React", "Tailwind CSS", "PostgreSQL"],
-    imageSrc: "/download.jpg",
-    repoUrl: "https://github.com/Adlianto",
-  },
-  {
-    id: "host-monitoring",
-    title: "Infrastructure Monitor",
-    year: "2026",
-    summary:
-      "Internal server and host telemetry dashboard featuring scheduled temporary alert muting so ops teams avoid notification noise during maintenance windows.",
-    architecture: [
-      "Time-window alert suppression with automatic unmute scheduling.",
-      "Low-latency state synchronization across host tables, incident logs, and health checks.",
-      "Role-based access control separating operator and administrator permissions.",
-    ],
-    stack: ["Laravel", "React", "TypeScript", "PostgreSQL", "REST API"],
-    imageSrc: "/download.jpg",
-    repoUrl: "https://github.com/Adlianto",
-  },
-  {
-    id: "interactive-brand-web",
-    title: "Editorial Brand Experiences",
-    year: "2026",
-    summary:
-      "Interactive company profile websites built with editorial typography, calibrated GSAP ScrollTrigger choreography, and lightweight 3D scenes.",
-    architecture: [
-      "ScrollTrigger timelines synced with Lenis smooth scrolling at a locked 60fps.",
-      "GPU-accelerated transform and opacity layers to eliminate layout thrashing.",
-      "Responsive, minimal-footprint architecture without heavy UI bloat.",
-    ],
-    stack: ["Next.js", "GSAP", "Motion", "Three.js", "Lenis"],
-    imageSrc: "/download.jpg",
-    liveUrl: "#",
-  },
-  {
-    id: "cek-ai-rust",
-    title: "cek-ai — Stylometric Analyzer",
-    year: "2026",
-    summary:
-      "Offline Rust utility with both CLI and local Web UI for stylometric analysis and AI-text pattern diagnostics tailored to Indonesian prose.",
-    architecture: [
-      "Native Rust core engine for millisecond-level offline text processing.",
-      "Calibrated burstiness, lexical entropy, and sentence-rhythm heuristics.",
-      "Dual interface: concise CLI for batch checks and local Web UI for deep inspection.",
-    ],
-    stack: ["Rust", "CLI", "TypeScript", "Web UI"],
-    imageSrc: "/download.jpg",
-    repoUrl: "https://github.com/Adlianto",
-  },
-];
+const LAB_EXPERIMENTS = ALL_PROJECTS.filter((p) => !p.featured).slice(0, 3);
 
 function ProjectShowcaseItem({
   project,
   featured = false,
   onSelect,
+  onPrefetch,
 }: {
   project: ProjectItem;
   featured?: boolean;
   onSelect: (p: ProjectItem) => void;
+  onPrefetch?: (slug: string) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onSelect(project);
+    }
+  };
+
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Inspect case study: ${project.title}`}
       onClick={() => onSelect(project)}
-      onMouseEnter={() => setHovered(true)}
+      onKeyDown={handleKeyDown}
+      onFocus={() => onPrefetch?.(project.slug)}
+      onMouseEnter={() => {
+        setHovered(true);
+        onPrefetch?.(project.slug);
+      }}
       onMouseLeave={() => {
         setHovered(false);
         setVideoReady(false);
       }}
-      className={`group flex cursor-pointer flex-col ${
+      className={`group flex cursor-pointer flex-col rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 ${
         featured ? "lg:col-span-2" : ""
       }`}
     >
       {/* Studio Matte Frame */}
-{/* Border langsung nempel ke gambar tanpa gap */}
       <div
         className={`relative w-full overflow-hidden rounded-xl border border-black/[0.09] bg-[#E7E5DF] transition-colors duration-300 group-hover:border-black/30 dark:border-white/[0.09] dark:bg-[#131316] dark:group-hover:border-white/25 ${
           featured ? "aspect-[16/9] sm:aspect-[21/10]" : "aspect-[16/10]"
         }`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={project.imageSrc}
-          alt={project.title}
-          loading="lazy"
-          className="project-media-parallax h-full w-full object-cover object-top transition-transform duration-500 ease-out will-change-transform group-hover:scale-[1.02]"
-        />
+        {project.imageSrc && (
+          <Image
+            src={project.imageSrc}
+            alt={project.title}
+            fill
+            sizes={
+              featured
+                ? "(max-width: 1024px) 100vw, 1200px"
+                : "(max-width: 1024px) 100vw, 50vw"
+            }
+            className="project-media-parallax object-cover object-top transition-transform duration-500 ease-out will-change-transform group-hover:scale-[1.02]"
+          />
+        )}
 
-        {/* Optional lazy video on hover */}
         {hovered && project.videoSrc && (
           <video
             src={project.videoSrc}
@@ -148,7 +103,7 @@ function ProjectShowcaseItem({
       >
         <div className={featured ? "max-w-xl" : ""}>
           <div className="flex items-center gap-2.5">
-            <h3 className="text-[19px] font-medium tracking-[-0.025em] text-[#111111] transition-opacity group-hover:opacity-70 sm:text-[21px] dark:text-white">
+            <h3 className="text-[20px] font-semibold tracking-[-0.03em] text-[#111111] transition-opacity group-hover:opacity-70 sm:text-[23px] dark:text-white">
               {project.title}
             </h3>
             <ArrowUpRight
@@ -176,32 +131,44 @@ function ProjectShowcaseItem({
 }
 
 export default function ProjectsSection() {
+  const router = useRouter();
+  const { navigateTo } = usePageTransition();
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const prefetchedSlugsRef = useRef(new Set<string>());
 
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
-    null
+  // On-demand prefetch on hover/focus (eliminates 8 eager RSC requests on initial mobile mount)
+  const prefetchProject = useCallback(
+    (slug: string) => {
+      if (prefetchedSlugsRef.current.has(slug)) return;
+      prefetchedSlugsRef.current.add(slug);
+      router.prefetch(`/works/${slug}`);
+    },
+    [router]
+  );
+
+  const handleArchiveNavigation = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      navigateTo("/archive", { label: "3D Archive" });
+    },
+    [navigateTo]
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const dotGridRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!selectedProject) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+  const openProject = useCallback(
+    (project: ProjectItem) => {
+      router.push(`/works/${project.slug}`);
+    },
+    [router]
+  );
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedProject(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [selectedProject]);
-
+  // GSAP ScrollTrigger: desktop-only scrub parallax + lightweight lab row reveal
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -211,7 +178,9 @@ export default function ProjectsSection() {
     ).matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add("(min-width: 768px)", () => {
       if (dotGridRef.current) {
         gsap.fromTo(
           dotGridRef.current,
@@ -230,7 +199,8 @@ export default function ProjectsSection() {
       }
 
       const mediaEls = gsap.utils.toArray<HTMLElement>(
-        ".project-media-parallax"
+        ".project-media-parallax",
+        section
       );
       mediaEls.forEach((el) => {
         const container = el.closest("article");
@@ -251,11 +221,32 @@ export default function ProjectsSection() {
           }
         );
       });
+    });
+
+    const ctx = gsap.context(() => {
+      const labRows = gsap.utils.toArray<HTMLElement>(".lab-row");
+      if (labRows.length > 0) {
+        gsap.fromTo(
+          labRows,
+          { opacity: 0, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: "#lab",
+              start: "top 84%",
+              once: true,
+            },
+          }
+        );
+      }
     }, section);
 
-    const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => {
-      cancelAnimationFrame(refreshId);
+      mm.revert();
       ctx.revert();
     };
   }, []);
@@ -264,7 +255,7 @@ export default function ProjectsSection() {
     <section
       id="projects"
       ref={sectionRef}
-      className="relative w-full overflow-hidden border-t border-black/[0.08] bg-[#F3F2EE] py-16 text-[#111111] lg:py-24 dark:border-white/[0.06] dark:bg-[#0B0B0B] dark:text-white"
+      className="relative w-full overflow-hidden bg-[#F3F2EE] py-16 text-[#111111] lg:py-24 dark:bg-[#0B0B0B] dark:text-white"
     >
       {/* Harmonic 34px Dot-Matrix Background */}
       <div
@@ -280,148 +271,134 @@ export default function ProjectsSection() {
       />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-10">
-        <h2 className="mb-12 text-[clamp(1.85rem,3.2vw,3rem)] font-normal leading-[1.08] tracking-[-0.035em] text-[#111111] lg:mb-16 dark:text-white">
-          Selected Works
-        </h2>
+        <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end lg:mb-16">
+          <h2 className="text-[clamp(2rem,3.6vw,3.35rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[#111111] dark:text-white">
+            Selected Works
+          </h2>
+          <p className="max-w-sm text-[14px] leading-[1.6] text-neutral-600 dark:text-white/55">
+            Production web applications, transactional backends, and interactive
+            editorial builds.
+          </p>
+        </div>
 
-        {/* Featured Top + 2-Column Editorial Grid */}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-14 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-16">
-          {PROJECTS.map((project, idx) => (
+        {/* Featured Top Card (Clickable -> /works/[slug]) */}
+        {FEATURED_PROJECTS[0] && (
+          <div className="grid grid-cols-1">
             <ProjectShowcaseItem
-              key={project.id}
-              project={project}
-              featured={idx === 0}
-              onSelect={setSelectedProject}
+              project={FEATURED_PROJECTS[0]}
+              featured
+              onSelect={openProject}
+              onPrefetch={prefetchProject}
             />
-          ))}
+          </div>
+        )}
+
+        {/* 2-Column Teaser Row: Sharp Top -> Progressive Transparent Blur Dissolve + Glass "View All" Pill */}
+        <div className="relative mt-14 lg:mt-16">
+          {/* Cards fade smoothly via alpha mask so top stays crisp and bottom dissolves into background */}
+          <div
+            aria-hidden="true"
+            style={{
+              WebkitMaskImage:
+                "linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.5) 58%, transparent 94%)",
+              maskImage:
+                "linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.5) 58%, transparent 94%)",
+            }}
+            className="pointer-events-none grid grid-cols-1 gap-x-8 gap-y-14 select-none lg:grid-cols-2 lg:gap-x-10"
+          >
+            {FEATURED_PROJECTS.slice(1, 3).map((project) => (
+              <ProjectShowcaseItem
+                key={project.id}
+                project={project}
+                onSelect={openProject}
+              />
+            ))}
+          </div>
+
+          {/* Progressive Transparent Blur Veil (zero solid black fill) */}
+          <div
+            aria-hidden="true"
+            style={{
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent 14%, rgba(0,0,0,0.65) 48%, black 78%, transparent 100%)",
+              maskImage:
+                "linear-gradient(to bottom, transparent 14%, rgba(0,0,0,0.65) 48%, black 78%, transparent 100%)",
+            }}
+            className="pointer-events-none absolute inset-0 z-10 backdrop-blur-[10px]"
+          />
+
+          {/* Centered Translucent Glass "View All" Pill (matching reference placement) */}
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center pb-14 sm:pb-20">
+            <Link
+              href="/archive"
+              prefetch
+              onClick={handleArchiveNavigation}
+              className="pointer-events-auto group inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/20 bg-white/55 px-7 py-3 text-[14px] font-medium tracking-[-0.015em] text-[#111111] shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-xl transition-all duration-300 hover:scale-[1.03] hover:border-black hover:bg-[#111111] hover:text-white active:scale-95 dark:border-white/25 dark:bg-white/[0.07] dark:text-white dark:shadow-[0_10px_36px_rgba(0,0,0,0.45)] dark:hover:border-white dark:hover:bg-white dark:hover:text-[#111111]"
+            >
+              <span>View All</span>
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </div>
+
+        {/* Lab & Experiments Hairline Subsection */}
+        <div
+          id="lab"
+          className="mt-20 border-t border-black/[0.09] pt-14 lg:mt-24 lg:pt-20 dark:border-white/[0.09]"
+        >
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-4">
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-white/45">
+                R&amp;D / Tooling
+              </span>
+              <h3 className="mt-2.5 text-[clamp(1.7rem,2.7vw,2.45rem)] font-bold leading-[1.02] tracking-[-0.04em] text-[#111111] dark:text-white">
+                Lab &amp; Experiments
+              </h3>
+              <p className="mt-3 max-w-xs text-[14px] leading-[1.65] text-neutral-600 dark:text-white/55">
+                Low-level utilities, shader prototypes, and exploratory CLI
+                tools built outside client production work.
+              </p>
+            </div>
+
+            <div className="lg:col-span-8">
+              <div className="border-t border-black/[0.09] dark:border-white/[0.09]">
+                {LAB_EXPERIMENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onMouseEnter={() => prefetchProject(item.slug)}
+                    onFocus={() => prefetchProject(item.slug)}
+                    onClick={() => openProject(item)}
+                    className="lab-row group flex w-full cursor-pointer flex-col justify-between gap-2 border-b border-black/[0.09] py-5 text-left transition-colors hover:bg-black/[0.02] sm:flex-row sm:items-baseline sm:gap-6 dark:border-white/[0.09] dark:hover:bg-white/[0.02]"
+                  >
+                    <div className="flex items-center gap-2 sm:w-64 sm:shrink-0">
+                      <span className="text-[17.5px] font-semibold tracking-[-0.025em] text-[#111111] transition-opacity group-hover:opacity-75 dark:text-white">
+                        {item.title}
+                      </span>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 shrink-0 text-neutral-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#111111] dark:text-white/40 dark:group-hover:text-white"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="flex-1 text-[13.5px] leading-[1.55] text-neutral-600 dark:text-white/55">
+                      {item.summary}
+                    </div>
+
+                    <div className="flex items-center gap-3 font-mono text-[11.5px] text-neutral-400 sm:shrink-0 sm:flex-col sm:items-end sm:gap-0.5 dark:text-white/40">
+                      <span>{item.category}</span>
+                      <span className="tabular-nums">{item.year}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Right Slide-Over Case Study Panel */}
-      <AnimatePresence>
-        {selectedProject && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs dark:bg-black/75"
-          >
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="project-drawer-title"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-xl flex-col justify-between overflow-y-auto border-l border-black/10 bg-[#F7F6F2] p-6 sm:p-10 dark:border-white/[0.1] dark:bg-[#0F0F12]"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3
-                      id="project-drawer-title"
-                      className="text-[24px] font-medium tracking-[-0.03em] text-[#111111] dark:text-white"
-                    >
-                      {selectedProject.title}
-                    </h3>
-                    <div className="mt-1 font-mono text-[12px] text-neutral-500 dark:text-white/45">
-                      {selectedProject.year}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(null)}
-                    aria-label="Close panel"
-                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/10 text-neutral-700 transition-colors hover:bg-black hover:text-white dark:border-white/10 dark:text-white/70 dark:hover:bg-white dark:hover:text-black"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                {/* Preview Media */}
-                <div className="mt-7 aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.08] bg-neutral-900 dark:border-white/[0.08]">
-                  {selectedProject.videoSrc ? (
-                    <video
-                      src={selectedProject.videoSrc}
-                      poster={selectedProject.imageSrc}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={selectedProject.imageSrc}
-                      alt={selectedProject.title}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  )}
-                </div>
-
-                <p className="mt-7 text-[15px] leading-[1.7] text-neutral-700 dark:text-white/70">
-                  {selectedProject.summary}
-                </p>
-
-                <ul className="mt-6 space-y-3 border-t border-black/[0.08] pt-6 dark:border-white/[0.08]">
-                  {selectedProject.architecture.map((point, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-3 text-[14px] leading-[1.6] text-neutral-600 dark:text-white/60"
-                    >
-                      <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400 dark:bg-white/40" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-black/[0.08] pt-6 dark:border-white/[0.08]">
-                <div className="font-mono text-[12px] text-neutral-500 dark:text-white/45">
-                  {selectedProject.stack.join(" · ")}
-                </div>
-
-                <div className="flex items-center gap-5">
-                  {selectedProject.repoUrl && (
-                    <a
-                      href={selectedProject.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-1.5 text-[14px] font-normal text-[#111111] transition-opacity hover:opacity-65 dark:text-white"
-                    >
-                      <span>Source</span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  )}
-                  {selectedProject.liveUrl && (
-                    <a
-                      href={selectedProject.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-1.5 text-[14px] font-normal text-[#111111] transition-opacity hover:opacity-65 dark:text-white"
-                    >
-                      <span>Live Site</span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  )}
-                </div>
-              </div>
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

@@ -1,218 +1,249 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { useTheme } from "./ThemeProvider";
+import { scrollToSection } from "@/lib/scroll";
+import styles from "./ContactSection.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+const EMAIL = "abcdefgh.dev@example.com";
 
-const EMAIL = "abcdefgh.dev@example.com"; // ganti dengan email aslimu
+export default function ContactSection() {
+  const { theme } = useTheme();
+  const isDarkPage = theme === "dark";
 
-export default function FooterSection() {
-    const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-    const footerRef = useRef<HTMLElement | null>(null);
-    const topAreaRef = useRef<HTMLDivElement | null>(null);
-    const megaTextRef = useRef<HTMLDivElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const iconRef = useRef<HTMLSpanElement | null>(null);
 
-    const handleCopyEmail = async () => {
-        try {
-            await navigator.clipboard.writeText(EMAIL);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-        } catch {
-            setCopied(false);
-        }
+  // Smooth scroll-driven progress (--contact-scroll: 0 -> 1)
+  useEffect(() => {
+    const section = sectionRef.current;
+    const sticky = stickyRef.current;
+    if (!section || !sticky) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (prefersReducedMotion) {
+      section.style.setProperty("--contact-scroll", "1");
+      section.dataset.visible = "true";
+      return;
+    }
+
+    let rafId = 0;
+
+    const updateProgress = () => {
+      rafId = 0;
+      const sectionRect = section.getBoundingClientRect();
+      const stickyRect = sticky.getBoundingClientRect();
+      const scrollableDistance = Math.max(
+        sectionRect.height - stickyRect.height,
+        1
+      );
+      const progress = Math.min(
+        Math.max(-sectionRect.top / scrollableDistance, 0),
+        1
+      );
+
+      section.style.setProperty("--contact-scroll", progress.toFixed(4));
+      section.dataset.visible = progress > 0.22 ? "true" : "false";
     };
 
-    useEffect(() => {
-        const footerEl = footerRef.current;
-        const topArea = topAreaRef.current;
-        const megaEl = megaTextRef.current;
-        if (!footerEl || !topArea) return;
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
 
-        const prefersReducedMotion = window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        ).matches;
-        if (prefersReducedMotion) return;
+    const resizeObserver = new ResizeObserver(scheduleUpdate);
+    updateProgress();
+    resizeObserver.observe(section);
+    resizeObserver.observe(sticky);
 
-        const mm = gsap.matchMedia();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    window.visualViewport?.addEventListener("resize", scheduleUpdate);
 
-        mm.add("(min-width: 961px)", () => {
-            const tl = gsap.timeline({
-                scrollTrigger: {
-                    trigger: footerEl,
-                    start: "top top",
-                    end: "+=1000",
-                    pin: true,
-                    scrub: 0.6,
-                    invalidateOnRefresh: true,
-                },
-            });
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, []);
 
-            tl.to({}, { duration: 0.22 }).to(
-                topArea,
-                {
-                    y: () => -(window.innerHeight * 0.44),
-                    ease: "power2.inOut",
-                    duration: 0.78,
-                },
-                0.22
-            );
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
-            if (megaEl) {
-                tl.fromTo(
-                    megaEl,
-                    { y: 36, scale: 0.96, opacity: 0.35 },
-                    { y: 0, scale: 1, opacity: 1, ease: "power2.out", duration: 0.78 },
-                    0.22
-                );
-            }
-        });
+  const handleBackToTop = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    scrollToSection("#home");
+  };
 
-        return () => mm.revert();
-    }, []);
+  // Subtle magnetic pull on the circular arrow badge when hovering the Email CTA
+  const handleCtaPointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (e.pointerType === "touch" || !iconRef.current) return;
+    const rect = iconRef.current.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+    const clampedX = Math.max(-10, Math.min(10, dx));
+    const clampedY = Math.max(-10, Math.min(10, dy));
+    iconRef.current.style.transform = `translate3d(${clampedX.toFixed(
+      1
+    )}px, ${clampedY.toFixed(1)}px, 0) rotate(8deg)`;
+  };
 
-    return (
-        <footer
-            id="contact"
-            ref={footerRef}
-            className="relative z-10 w-full overflow-hidden border-t border-black/[0.08] bg-[#F3F2EE] text-[#111111] lg:h-screen dark:border-white/[0.08] dark:bg-[#0B0B0B] dark:text-[#F5F3EE]"
-        >
-            <div className="relative h-full w-full">
-                {/* Bagian Atas: Naik setengah layar saat di-scroll */}
-                <div
-                    ref={topAreaRef}
-                    className="relative z-20 flex w-full flex-col justify-center bg-[#F3F2EE] px-5 pt-16 pb-8 sm:px-10 lg:h-screen lg:px-14 lg:py-12 dark:bg-[#0B0B0B]"
-                >
-                    <div className="mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-6 border-b border-black/[0.09] pb-10 dark:border-white/[0.09]">
-                        <h3 className="max-w-xl text-[clamp(1.85rem,3.4vw,3rem)] font-normal leading-[1.08] tracking-[-0.03em] text-[#111111] dark:text-white">
-                            Building resilient systems and thoughtful web interfaces.
-                        </h3>
+  const handleCtaPointerLeave = () => {
+    if (!iconRef.current) return;
+    iconRef.current.style.transform = "";
+  };
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            <a
-                                href={`mailto:${EMAIL}`}
-                                className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-3 text-[13px] font-medium text-white transition-opacity hover:opacity-85 dark:bg-[#F5F3EE] dark:text-[#0B0B0B]"
-                            >
-                                <span>Get in Touch</span>
-                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </a>
+  return (
+    <section
+      ref={sectionRef}
+      id="contact"
+      data-visible="false"
+      aria-labelledby="contact-heading"
+      className={`${styles.contact} ${!isDarkPage ? styles.themeLight : ""}`}
+    >
+      <div ref={stickyRef} className={styles.sticky} data-index="08">
+        {/* Scroll-Driven Curtain Layer */}
+        <div className={styles.curtain} aria-hidden="true" />
 
-                            <button
-                                type="button"
-                                onClick={handleCopyEmail}
-                                className="inline-grid cursor-pointer items-center rounded-full border border-black/15 px-4 py-3 font-mono text-[11.5px] text-neutral-700 transition-colors hover:border-black hover:text-black dark:border-white/15 dark:text-white/75 dark:hover:border-white dark:hover:text-white"
-                            >
-                                <span
-                                    aria-hidden={copied}
-                                    className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 transition-opacity duration-150 ${copied ? "invisible opacity-0" : "visible opacity-100"
-                                        }`}
-                                >
-                                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                    <span>{EMAIL}</span>
-                                </span>
+        {/* Split-Parallax Intro Layer */}
+        <div className={styles.intro} aria-hidden="true">
+          <span className={`font-mono ${styles.introEyebrow}`}>
+            One last thing · 06 / Contact
+          </span>
 
-                                <span
-                                    aria-hidden={!copied}
-                                    className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 transition-opacity duration-150 ${copied ? "visible opacity-100" : "invisible opacity-0"
-                                        }`}
-                                >
-                                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                    <span>Copied</span>
-                                </span>
-                            </button>
-                        </div>
-                    </div>
+          <p className={styles.introTitle}>
+            <span>Adlianto</span>
+            <span>アドリアント</span>
+          </p>
 
-                    {/* Grid 4 Kolom */}
-                    <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 pt-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
-                        <div>
-                            <span className="mb-4 block font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-white/45">
-                                Navigation
-                            </span>
-                            <ul className="flex flex-col gap-2.5 text-[14px]">
-                                <li>
-                                    <a href="#hero" className="text-neutral-700 transition-colors hover:text-[#111111] dark:text-white/70 dark:hover:text-white">
-                                        Overview
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#about" className="text-neutral-700 transition-colors hover:text-[#111111] dark:text-white/70 dark:hover:text-white">
-                                        About
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#projects" className="text-neutral-700 transition-colors hover:text-[#111111] dark:text-white/70 dark:hover:text-white">
-                                        Selected Works
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="#stack" className="text-neutral-700 transition-colors hover:text-[#111111] dark:text-white/70 dark:hover:text-white">
-                                        Core Stack
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+          <span className={`font-mono ${styles.introScroll}`}>
+            Continue scrolling ↓
+          </span>
+        </div>
 
-                        <div>
-                            <span className="mb-4 block font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-white/45">
-                                Profiles
-                            </span>
-                            <ul className="flex flex-col gap-2.5 text-[14px]">
-                                <li>
-                                    <a
-                                        href="https://github.com/Adlianto"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="group inline-flex items-center gap-1 text-neutral-700 transition-colors hover:text-[#111111] dark:text-white/70 dark:hover:text-white"
-                                    >
-                                        <span>GitHub</span>
-                                        <ArrowUpRight className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+        {/* Top Editorial Header Row */}
+        <header className={`font-mono ${styles.header}`}>
+          <div className={styles.headerLeft}>
+            <span aria-hidden="true" className={styles.headerIndex}>
+              06
+            </span>
+            <span>Contact</span>
+          </div>
 
-                        <div>
-                            <span className="mb-4 block font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-white/45">
-                                Location &amp; Focus
-                            </span>
-                            <p className="mt-1 text-[13.5px] leading-[1.65] text-neutral-600 dark:text-white/60">
-                                Cirebon, West Java, Indonesia
-                                <br />
-                                Full-Stack Web &amp; Systems Tooling
-                            </p>
-                        </div>
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className={styles.headerActionBtn}
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  <span>Copy Email</span>
+                </>
+              )}
+            </button>
 
-                        <div>
-                            <span className="mb-4 block font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-white/45">
-                                Availability
-                            </span>
-                            <p className="text-[13.5px] leading-[1.65] text-neutral-600 dark:text-white/60">
-                                Open to collaborative engineering projects, web applications, and clean interface builds.
-                            </p>
-                        </div>
-                    </div>
-                </div>
+            <a
+              href="https://github.com/Adlianto"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.headerActionBtn}
+            >
+              <span>GitHub</span>
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </div>
+        </header>
 
-                {/* Bagian Bawah: Teks Raksasa Halus + Copyright Bar */}
-                <div className="relative z-10 flex flex-col justify-end px-4 pt-8 pb-6 sm:px-8 lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-[52vh] lg:pt-2 lg:pb-6">
-                    <div
-                        ref={megaTextRef}
-                        aria-hidden="true"
-                        className="mt-auto mb-3 w-full select-none overflow-hidden text-center font-sans text-[20vw] font-semibold uppercase leading-[0.88] tracking-[-0.04em] text-black/40 dark:text-white/40"
-                    >
-                        ADLIANTO
-                    </div>
+        {/* Main Editorial Body & Interactive Email Pill */}
+        <div className={styles.body}>
+          <p className={`font-mono ${styles.prompt}`}>Have a project in mind?</p>
 
-                    <div className="mx-auto flex w-full max-w-7xl flex-col justify-between gap-2 border-t border-black/[0.08] pt-4 font-mono text-[11px] uppercase tracking-[0.08em] text-neutral-500 sm:flex-row sm:items-center dark:border-white/[0.08] dark:text-white/45">
-                        <span>© 2026 Adlianto</span>
-                        <span>Cirebon, Indonesia</span>
-                    </div>
-                </div>
-            </div>
+          <h2
+            id="contact-heading"
+            className={styles.headline}
+            aria-label="Let's build something precise together."
+          >
+            <span className={styles.line} aria-hidden="true">
+              <span>Let&apos;s build</span>
+            </span>
+            <span className={styles.line} aria-hidden="true">
+              <span>something precise</span>
+            </span>
+            <span
+              className={`${styles.line} ${styles.lineLast}`}
+              aria-hidden="true"
+            >
+              <span>together.</span>
+            </span>
+          </h2>
+
+          <a
+            href={`mailto:${EMAIL}`}
+            onPointerMove={handleCtaPointerMove}
+            onPointerLeave={handleCtaPointerLeave}
+            className={styles.emailCta}
+          >
+            <span className={styles.emailCopy}>
+              <span className={`font-mono ${styles.emailEyebrow}`}>
+                Start a conversation
+              </span>
+              <span className={styles.emailAddress}>{EMAIL}</span>
+            </span>
+
+            <span
+              ref={iconRef}
+              className={styles.emailIcon}
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 32 32">
+                <path d="M7 25 25 7M11 7h14v14" />
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        {/* Bottom Footer Bar */}
+        <footer className={`font-mono ${styles.footerBar}`}>
+          <span>© 2026 Adlianto</span>
+          <span className={styles.footerMid}>
+            Cirebon, ID · Full-Stack &amp; Systems
+          </span>
+          <a
+            href="#home"
+            onClick={handleBackToTop}
+            className={styles.backTopLink}
+          >
+            <span>Back to top</span>
+            <span aria-hidden="true">↑</span>
+          </a>
         </footer>
-    );
+      </div>
+    </section>
+  );
 }

@@ -184,7 +184,7 @@ void main() {
   vec2 cUv = ((cIdx + 0.5) * coarsePitch) / vec2(1360.0, 1190.0);
   vec2 cPhotoUv = u_isLight > 0.5 ? vec2(0.0395 + cUv.x * 0.921, cUv.y) : cUv;
   vec4 cPhoto = texture(u_photoTex, clamp(cPhotoUv, 0.002, 0.998));
-  float cLum = mix(sampleAtlas(cUv, 17.0), dot(cPhoto.rgb, vec3(0.299, 0.587, 0.114)), 0.65);
+  float cLum = mix(sampleAtlas(cUv, 7.0), dot(cPhoto.rgb, vec3(0.299, 0.587, 0.114)), 0.65);
 
   float dR = length(fract((localPos + vec2(-3.1, -1.4)) / coarsePitch) - 0.5);
   float dG = length(fract((localPos + vec2( 2.7,  1.9)) / coarsePitch) - 0.5);
@@ -225,7 +225,7 @@ void main() {
 function compileShader(
   gl: WebGL2RenderingContext,
   type: number,
-  source: string
+  source: string,
 ): WebGLShader | null {
   const shader = gl.createShader(type);
   if (!shader) return null;
@@ -254,6 +254,9 @@ export default function PilotHalftoneStage({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startLoopRef = useRef<(() => void) | null>(null);
   const drawOnceRef = useRef<(() => void) | null>(null);
+  const ensureThemeTextureRef = useRef<
+    ((mode: "dark" | "light") => void) | null
+  >(null);
   const themeRef = useRef<"dark" | "light">(theme);
 
   const animStateRef = useRef({
@@ -266,6 +269,7 @@ export default function PilotHalftoneStage({
 
   useEffect(() => {
     themeRef.current = theme;
+    ensureThemeTextureRef.current?.(theme);
     drawOnceRef.current?.();
   }, [theme]);
 
@@ -333,7 +337,7 @@ export default function PilotHalftoneStage({
     let rafId = 0;
 
     const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     ).matches;
 
     const drawFrame = (now: number): boolean => {
@@ -355,11 +359,11 @@ export default function PilotHalftoneStage({
       const state = animStateRef.current;
 
       if (prefersReducedMotion && state.active) {
-        turnVal = 17.0;
+        turnVal = 7.0;
         revealVal = 1.0;
         state.finished = true;
       } else if (state.finished && state.active) {
-        turnVal = 17.0;
+        turnVal = 7.0;
         revealVal = 1.0;
       } else if (state.started) {
         const elapsedSec = (now - state.startTime) / 1000;
@@ -368,9 +372,9 @@ export default function PilotHalftoneStage({
           turnVal = 0.0;
         } else if (elapsedSec < 1.44) {
           const t = (elapsedSec - 0.76) / 0.68;
-          turnVal = 17.0 * easeInOutCubic(Math.min(1, Math.max(0, t)));
+          turnVal = 7.0 * easeInOutCubic(Math.min(1, Math.max(0, t)));
         } else {
-          turnVal = 17.0;
+          turnVal = 7.0;
         }
 
         if (elapsedSec <= 1.42) {
@@ -440,7 +444,7 @@ export default function PilotHalftoneStage({
       tex: WebGLTexture | null,
       unit: number,
       img: HTMLImageElement,
-      kind: "atlas" | "dark" | "light"
+      kind: "atlas" | "dark" | "light",
     ) => {
       if (disposed || !tex) return;
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -476,23 +480,39 @@ export default function PilotHalftoneStage({
 
     const atlasImg = new Image();
     atlasImg.decoding = "async";
-    atlasImg.src = "/foto.jpg";
+    atlasImg.src = "/pilot-atlas.webp";
     atlasImg.onload = () => uploadTexture(atlasTex, 0, atlasImg, "atlas");
 
-    const photoDarkImg = new Image();
-    photoDarkImg.decoding = "async";
-    photoDarkImg.src = "/pilot-portrait.webp";
-    photoDarkImg.onload = () =>
-      uploadTexture(photoDarkTex, 1, photoDarkImg, "dark");
+    let darkRequested = false;
+    let lightRequested = false;
 
-    const photoLightImg = new Image();
-    photoLightImg.decoding = "async";
-    photoLightImg.src = "/foto2.png";
-    photoLightImg.onload = () =>
-      uploadTexture(photoLightTex, 2, photoLightImg, "light");
+    const ensureThemeTexture = (mode: "dark" | "light") => {
+      if (disposed) return;
+      if (mode === "dark" && !darkRequested) {
+        darkRequested = true;
+        const photoDarkImg = new Image();
+        photoDarkImg.decoding = "async";
+        photoDarkImg.src = "/pilot-portrait.webp";
+        photoDarkImg.onload = () =>
+          uploadTexture(photoDarkTex, 1, photoDarkImg, "dark");
+      } else if (mode === "light" && !lightRequested) {
+        lightRequested = true;
+        const photoLightImg = new Image();
+        photoLightImg.decoding = "async";
+        photoLightImg.src = "/foto2.webp";
+        photoLightImg.onload = () =>
+          uploadTexture(photoLightTex, 2, photoLightImg, "light");
+      }
+    };
+
+    ensureThemeTextureRef.current = ensureThemeTexture;
+    // Only load the active theme's portrait texture upfront; lazy-load the other on theme toggle
+    ensureThemeTexture(themeRef.current);
 
     const syncSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Cap DPR to 1.0 on mobile (< 768px) to cut fragment shader pixel load by ~2.25x while keeping 60fps
+      const isMobile = window.innerWidth < 768;
+      const dpr = isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -512,6 +532,7 @@ export default function PilotHalftoneStage({
       disposed = true;
       startLoopRef.current = null;
       drawOnceRef.current = null;
+      ensureThemeTextureRef.current = null;
       if (rafId !== 0) cancelAnimationFrame(rafId);
       ro.disconnect();
       if (atlasTex) gl.deleteTexture(atlasTex);

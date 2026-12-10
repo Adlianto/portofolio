@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight } from "lucide-react";
 import { VelocityMarquee } from "./ui/VelocityMarquee";
+import GithubContributionsSection from "./GithubContributionsSection";
+import StackSection from "./StackSection";
 import { useTheme } from "./ThemeProvider";
 
 
@@ -23,12 +25,6 @@ const PILLARS = [
   },
 ];
 
-const LINKS = [
-  { label: "GitHub", href: "https://github.com/Adlianto" },
-  { label: "Selected Works", href: "#projects" },
-  { label: "Contact", href: "#contact" },
-];
-
 export default function AboutSection() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -40,7 +36,7 @@ export default function AboutSection() {
   const rightColParallaxRef = useRef<HTMLDivElement | null>(null);
 
   const photoCardRef = useRef<HTMLDivElement | null>(null);
-  const photoImgRef = useRef<HTMLImageElement | null>(null);
+  const photoImgRef = useRef<HTMLDivElement | null>(null);
   const copyColRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -53,25 +49,7 @@ export default function AboutSection() {
     if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      // 1. Background 34px dot-matrix parallax drift
-      if (dotGridRef.current) {
-        gsap.fromTo(
-          dotGridRef.current,
-          { yPercent: -5 },
-          {
-            yPercent: 5,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.7,
-            },
-          }
-        );
-      }
-
-      // 2. Portrait frame entrance
+      // 1. Portrait frame entrance
       if (photoCardRef.current) {
         gsap.fromTo(
           photoCardRef.current,
@@ -91,26 +69,7 @@ export default function AboutSection() {
         );
       }
 
-      // 3. Inner portrait scrub parallax
-      if (photoImgRef.current && photoCardRef.current) {
-        gsap.fromTo(
-          photoImgRef.current,
-          { yPercent: -5, scale: 1.07 },
-          {
-            yPercent: 5,
-            scale: 1.01,
-            ease: "none",
-            scrollTrigger: {
-              trigger: photoCardRef.current,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.8,
-            },
-          }
-        );
-      }
-
-      // 4. Staggered editorial typography reveal
+      // 2. Staggered editorial typography reveal
       if (copyColRef.current) {
         const blocks = copyColRef.current.querySelectorAll(".about-reveal");
         gsap.fromTo(
@@ -131,8 +90,45 @@ export default function AboutSection() {
         );
       }
 
-      // 5. Subtle differential 2-column parallax on desktop
+      // 3. Desktop-only scrub parallax (avoids mobile forced reflows & scroll jank)
       const mm = gsap.matchMedia();
+      mm.add("(min-width: 768px)", () => {
+        if (dotGridRef.current) {
+          gsap.fromTo(
+            dotGridRef.current,
+            { yPercent: -5 },
+            {
+              yPercent: 5,
+              ease: "none",
+              scrollTrigger: {
+                trigger: section,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.7,
+              },
+            }
+          );
+        }
+
+        if (photoImgRef.current && photoCardRef.current) {
+          gsap.fromTo(
+            photoImgRef.current,
+            { yPercent: -5, scale: 1.07 },
+            {
+              yPercent: 5,
+              scale: 1.01,
+              ease: "none",
+              scrollTrigger: {
+                trigger: photoCardRef.current,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.8,
+              },
+            }
+          );
+        }
+      });
+
       mm.add("(min-width: 1024px)", () => {
         if (leftColParallaxRef.current) {
           gsap.fromTo(
@@ -170,27 +166,16 @@ export default function AboutSection() {
       });
     }, section);
 
-    const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => {
-      cancelAnimationFrame(refreshId);
       ctx.revert();
     };
   }, []);
-
-  const handleAnchorClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    href: string
-  ) => {
-    if (!href.startsWith("#")) return;
-    e.preventDefault();
-    document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
-  };
 
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative w-full overflow-hidden bg-[#F3F2EE] pt-0 pb-14 text-[#111111] lg:pb-20 dark:bg-[#0B0B0B] dark:text-white"
+      className="relative w-full overflow-hidden bg-[#F3F2EE] pt-0 pb-24 text-[#111111] lg:pb-32 dark:bg-[#0B0B0B] dark:text-white"
     >
       {/* Harmonic 34px Dot-Matrix Background */}
       <div
@@ -245,13 +230,18 @@ export default function AboutSection() {
                 }}
               />
 
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <div
                 ref={photoImgRef}
-                src={isDark ? "/pilot-portrait.webp" : "/foto2.png"}
-                alt="Adlianto"
-                className="relative z-10 h-full w-full object-cover object-top will-change-transform"
-              />
+                className="relative z-10 h-full w-full will-change-transform"
+              >
+                <Image
+                  src={isDark ? "/pilot-portrait.webp" : "/foto2.webp"}
+                  alt="Adlianto"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover object-top"
+                />
+              </div>
             </div>
           </div>
 
@@ -261,7 +251,7 @@ export default function AboutSection() {
             className="will-change-transform lg:col-span-7 lg:pl-4"
           >
             <div ref={copyColRef} className="flex flex-col items-start">
-              <h2 className="about-reveal text-[clamp(1.85rem,3.15vw,2.95rem)] font-normal leading-[1.12] tracking-[-0.035em] text-[#111111] dark:text-white">
+              <h2 className="about-reveal text-[clamp(2rem,3.4vw,3.25rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[#111111] dark:text-white">
                 I’m Adlianto a full-stack developer{" "}
                 <span className="text-neutral-500 dark:text-white/45">
                   building fast, structured systems and deliberate web
@@ -288,33 +278,14 @@ export default function AboutSection() {
                   </div>
                 ))}
               </div>
-
-              {/* Clean Minimal Links */}
-              <div className="about-reveal mt-10 flex w-full flex-wrap items-center gap-x-8 gap-y-3 border-t border-black/[0.09] pt-7 dark:border-white/[0.09]">
-                {LINKS.map((link) => {
-                  const isExternal = link.href.startsWith("http");
-                  return (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      onClick={(e) => handleAnchorClick(e, link.href)}
-                      target={isExternal ? "_blank" : undefined}
-                      rel={isExternal ? "noopener noreferrer" : undefined}
-                      className="group inline-flex items-center gap-1.5 text-[14px] font-normal tracking-[-0.01em] text-[#111111] transition-opacity hover:opacity-65 dark:text-white/85 dark:hover:text-white"
-                    >
-                      <span>{link.label}</span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 text-neutral-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#111111] dark:text-white/40 dark:group-hover:text-white"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  );
-                })}
-              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Unified Section Flow: About -> GitHub Activity -> Core Stack */}
+      <GithubContributionsSection embedded />
+      <StackSection embedded />
     </section>
   );
 }

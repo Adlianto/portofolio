@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
@@ -10,6 +9,7 @@ import StepCurtainPreloader from "./StepCurtainPreloader";
 import PilotHalftoneStage from "./PilotHalftoneStage";
 import { useTheme } from "./ThemeProvider";
 import { InteractiveVerticalMarquee } from "./ui/InteractiveVerticalMarquee";
+import { scrollToSection } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,11 +20,6 @@ export default function HeroSection() {
   const [isCurtainActive, setIsCurtainActive] = useState(true);
   const [revealed, setRevealed] = useState(false);
   const [sequenceId, setSequenceId] = useState(0);
-  const [gridMetrics, setGridMetrics] = useState({
-    size: 34,
-    posX: 0,
-    posY: 0,
-  });
 
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -32,14 +27,62 @@ export default function HeroSection() {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const marqueeWrapperRef = useRef<HTMLDivElement | null>(null);
 
-  // GSAP scroll parallax refs (outer layers — terpisah agar tidak bentrok dengan pointer)
+  // GSAP scroll parallax refs (outer layers)
   const dotGridParallaxRef = useRef<HTMLDivElement | null>(null);
   const marqueeParallaxRef = useRef<HTMLDivElement | null>(null);
   const stageParallaxRef = useRef<HTMLDivElement | null>(null);
   const copyParallaxRef = useRef<HTMLDivElement | null>(null);
 
+  // GSAP entrance refs
+  const marqueeFadeRef = useRef<HTMLDivElement | null>(null);
+  const h1Ref = useRef<HTMLHeadingElement | null>(null);
+  const subRef = useRef<HTMLParagraphElement | null>(null);
+  const ctaRef = useRef<HTMLDivElement | null>(null);
+
   const rectRef = useRef({ left: 0, top: 0, width: 1, height: 1 });
   const pointerRafRef = useRef(0);
+
+  // Skip preloader ONLY on one-shot in-app return from /archive (via skip_home_preloader flag),
+  // so fresh visits and F5 reloads always play StepCurtainPreloader normally.
+  useEffect(() => {
+    let skipFlag = false;
+    try {
+      skipFlag = sessionStorage.getItem("skip_home_preloader") === "1";
+      if (skipFlag) {
+        sessionStorage.removeItem("skip_home_preloader");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (!skipFlag) return;
+
+    const hash = window.location.hash;
+
+    const rafId = requestAnimationFrame(() => {
+      setIsCurtainActive(false);
+      setRevealed(true);
+    });
+
+    let scrollTimer: number | null = null;
+    if (hash) {
+      scrollTimer = window.setTimeout(() => {
+        const target = document.querySelector<HTMLElement>(hash);
+        if (target) {
+          target.scrollIntoView({
+            behavior: "instant" as ScrollBehavior,
+            block: "start",
+          });
+          ScrollTrigger.refresh();
+        }
+      }, 90);
+    }
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+    };
+  }, []);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -64,7 +107,12 @@ export default function HeroSection() {
       const pitch = 34 * scale;
       const posX = (((offX + (272 + 4.25) * scale) % pitch) + pitch) % pitch;
       const posY = (((offY + (64 + 4.25) * scale) % pitch) + pitch) % pitch;
-      setGridMetrics({ size: pitch, posX, posY });
+
+      // Update dot-matrix grid directly via DOM ref (eliminates forced reflow + React re-render on mount/resize)
+      if (dotGridParallaxRef.current) {
+        dotGridParallaxRef.current.style.backgroundSize = `${pitch.toFixed(2)}px ${pitch.toFixed(2)}px`;
+        dotGridParallaxRef.current.style.backgroundPosition = `${posX.toFixed(2)}px ${posY.toFixed(2)}px`;
+      }
     };
 
     updateLayout();
@@ -76,7 +124,70 @@ export default function HeroSection() {
     };
   }, []);
 
-  // GSAP + Lenis Scroll Parallax untuk HeroSection
+  // Coordinated GSAP Entrance Timeline triggered by onRevealStart
+  useEffect(() => {
+    if (!revealed) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const targets = [
+      h1Ref.current,
+      subRef.current,
+      ctaRef.current,
+      marqueeFadeRef.current,
+    ].filter(Boolean);
+
+    if (prefersReducedMotion) {
+      gsap.set(targets, { opacity: 1, y: 0 });
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+      if (h1Ref.current) {
+        tl.fromTo(
+          h1Ref.current,
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.55 },
+          0.1
+        );
+      }
+
+      if (marqueeFadeRef.current) {
+        tl.fromTo(
+          marqueeFadeRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.9 },
+          0.55
+        );
+      }
+
+      if (subRef.current) {
+        tl.fromTo(
+          subRef.current,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.58 },
+          0.65
+        );
+      }
+
+      if (ctaRef.current) {
+        tl.fromTo(
+          ctaRef.current,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.55 },
+          0.95
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [revealed, sequenceId]);
+
+  // Desktop-only GSAP Timeline ScrollTrigger Parallax (avoids mobile scroll scrub forced reflows)
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -86,51 +197,43 @@ export default function HeroSection() {
     ).matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
-      const baseTrigger = {
-        trigger: section,
-        start: "top top",
-        end: "bottom top",
-        scrub: true,
-      };
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 768px)", () => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
 
       if (dotGridParallaxRef.current) {
-        gsap.to(dotGridParallaxRef.current, {
-          y: -48,
-          ease: "none",
-          scrollTrigger: baseTrigger,
-        });
+        tl.to(dotGridParallaxRef.current, { y: -48, ease: "none" }, 0);
       }
 
       if (marqueeParallaxRef.current) {
-        gsap.to(marqueeParallaxRef.current, {
-          y: -115,
-          opacity: 0.35,
-          ease: "none",
-          scrollTrigger: baseTrigger,
-        });
+        tl.to(
+          marqueeParallaxRef.current,
+          { y: -115, opacity: 0.35, ease: "none" },
+          0
+        );
       }
 
       if (stageParallaxRef.current) {
-        gsap.to(stageParallaxRef.current, {
-          y: 0,
-          scale: 1.03,
-          ease: "none",
-          scrollTrigger: baseTrigger,
-        });
+        tl.to(stageParallaxRef.current, { y: 0, scale: 1.03, ease: "none" }, 0);
       }
 
       if (copyParallaxRef.current) {
-        gsap.to(copyParallaxRef.current, {
-          y: -76,
-          opacity: 0.16,
-          ease: "none",
-          scrollTrigger: baseTrigger,
-        });
+        tl.to(
+          copyParallaxRef.current,
+          { y: -76, opacity: 0.16, ease: "none" },
+          0
+        );
       }
-    }, section);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   const handleRevealStart = useCallback(() => {
@@ -168,18 +271,18 @@ export default function HeroSection() {
     }
   }, []);
 
-  const scrollToTarget = (
+  const handleAnchorClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     selector: string
   ) => {
     e.preventDefault();
-    document.querySelector(selector)?.scrollIntoView({ behavior: "smooth" });
+    scrollToSection(selector);
   };
 
   return (
     <div
       id="home"
-      className="relative h-dvh w-full overflow-hidden bg-[#F3F2EE] dark:bg-[#0B0B0B]"
+      className="relative h-svh w-full overflow-hidden bg-[#F3F2EE] md:h-dvh dark:bg-[#0B0B0B]"
     >
       {isCurtainActive && (
         <StepCurtainPreloader
@@ -195,7 +298,7 @@ export default function HeroSection() {
         ref={sectionRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative flex h-dvh w-full flex-col justify-end overflow-hidden bg-[#F4F3EF] px-0 pt-24 pb-7 text-[#111111] select-none lg:justify-center lg:py-0 dark:bg-[#111111] dark:text-white"
+        className="relative flex h-svh w-full flex-col justify-end overflow-hidden bg-[#F4F3EF] px-0 pt-24 pb-7 text-[#111111] select-none md:h-dvh lg:justify-center lg:py-0 dark:bg-[#111111] dark:text-white"
       >
         {/* Atmospheric Radial Glow & Vignette */}
         <div
@@ -217,21 +320,19 @@ export default function HeroSection() {
             backgroundImage: isDark
               ? "radial-gradient(circle, rgba(255,255,255,0.08) 1.15px, transparent 1.35px)"
               : "radial-gradient(circle, rgba(17,17,17,0.11) 1.15px, transparent 1.35px)",
-            backgroundSize: `${gridMetrics.size}px ${gridMetrics.size}px`,
-            backgroundPosition: `${gridMetrics.posX}px ${gridMetrics.posY}px`,
+            backgroundSize: "34px 34px",
+            backgroundPosition: "0px 0px",
           }}
         />
 
         {/* Interactive Monumental Vertical Japanese Katakana ("アドリアント") BEHIND Portrait (z-10 < z-20) */}
         <div
           ref={marqueeParallaxRef}
-          className="pointer-events-none absolute inset-0 z-20 overflow-hidden will-change-transform"
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden will-change-transform"
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={revealed ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ duration: 0.9, delay: revealed ? 0.55 : 0 }}
-            className="pointer-events-none absolute inset-y-0 right-4 w-[clamp(10rem,22vw,22rem)] lg:right-[12%]"
+          <div
+            ref={marqueeFadeRef}
+            className="pointer-events-none absolute inset-y-0 right-4 w-[clamp(10rem,22vw,22rem)] opacity-0 lg:right-[12%]"
           >
             <div
               ref={marqueeWrapperRef}
@@ -242,7 +343,7 @@ export default function HeroSection() {
             >
               <InteractiveVerticalMarquee text="アドリアント" baseSpeed={54} />
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Centerpiece Halftone WebGL Portrait (z-20: sits IN FRONT of the z-10 Japanese vertical marquee) */}
@@ -265,7 +366,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Soft Bottom Gradient Fade into About Section */}
+        {/* Soft Bottom Gradient Fade */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[25] h-44 bg-gradient-to-t from-[#F3F2EE] via-[#F3F2EE]/75 to-transparent lg:h-28 lg:via-[#F3F2EE]/45 dark:from-[#0B0B0B] dark:via-[#0B0B0B]/80 lg:dark:via-[#0B0B0B]/45"
@@ -277,55 +378,34 @@ export default function HeroSection() {
           className="pointer-events-none relative z-[30] px-5 will-change-transform sm:px-10"
         >
           <div className="pointer-events-auto flex max-w-[420px] flex-col items-start">
-            <motion.h1
-              key={`h1-${sequenceId}`}
-              initial={{ opacity: 0, y: 14 }}
-              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-              transition={{
-                duration: 0.55,
-                delay: revealed ? 0.1 : 0,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="text-[clamp(2rem,6.5vw,3.15rem)] font-normal leading-[1.06] tracking-[-0.035em] text-[#111111] lg:text-[clamp(2rem,3vw,3.15rem)] dark:text-white"
+            <h1
+              ref={h1Ref}
+              className="translate-y-3.5 text-[clamp(2.2rem,7vw,3.55rem)] font-bold leading-[0.96] tracking-[-0.045em] text-[#111111] opacity-0 lg:text-[clamp(2.35rem,3.4vw,3.55rem)] dark:text-white"
             >
               Crafting precise
               <br />
               digital systems.
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              key={`sub-${sequenceId}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-              transition={{
-                duration: 0.58,
-                delay: revealed ? 0.65 : 0,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="mt-3 max-w-[330px] text-[clamp(0.9rem,3.6vw,1.1rem)] font-normal leading-[1.45] tracking-[-0.01em] text-neutral-700 lg:mt-4 lg:text-[clamp(0.92rem,1.02vw,1.1rem)] dark:text-white/65"
+            <p
+              ref={subRef}
+              className="mt-3 max-w-[330px] translate-y-2.5 text-[clamp(0.9rem,3.6vw,1.1rem)] font-normal leading-[1.45] tracking-[-0.01em] text-neutral-700 opacity-0 lg:mt-4 lg:text-[clamp(0.92rem,1.02vw,1.1rem)] dark:text-white/65"
             >
               Full-Stack Developer focused on resilient backend architecture and
               expressive, high-craft web interfaces.
-            </motion.p>
+            </p>
 
-            {/* Quick Action Pills */}
-            <motion.div
-              key={`cta-${sequenceId}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-              transition={{
-                duration: 0.55,
-                delay: revealed ? 0.95 : 0,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="mt-5 flex flex-wrap items-center gap-3 lg:mt-6"
+            {/* Works-First CTA Hierarchy: View Works (Primary) + About Me (Secondary) */}
+            <div
+              ref={ctaRef}
+              className="mt-5 flex translate-y-2.5 flex-wrap items-center gap-3 opacity-0 lg:mt-6"
             >
               <a
-                href="#about"
-                onClick={(e) => scrollToTarget(e, "#about")}
+                href="#projects"
+                onClick={(e) => handleAnchorClick(e, "#projects")}
                 className="group inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-[13px] font-medium tracking-[-0.01em] text-white transition-all duration-200 hover:bg-neutral-800 active:scale-95 dark:bg-[#F3F3F3] dark:text-[#111111] dark:hover:bg-white dark:hover:shadow-[0_0_24px_rgba(255,255,255,0.2)]"
               >
-                <span>About Me</span>
+                <span>View Works</span>
                 <ArrowDown
                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-y-0.5"
                   aria-hidden="true"
@@ -333,17 +413,17 @@ export default function HeroSection() {
               </a>
 
               <a
-                href="#projects"
-                onClick={(e) => scrollToTarget(e, "#projects")}
+                href="#about"
+                onClick={(e) => handleAnchorClick(e, "#about")}
                 className="group inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/80 px-4 py-2.5 text-[13px] text-neutral-800 backdrop-blur-md transition-all duration-200 hover:border-black/35 hover:bg-white dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white/80 dark:hover:border-white/30 dark:hover:bg-white/[0.08] dark:hover:text-white"
               >
-                <span>View Works</span>
+                <span>About Me</span>
                 <ArrowUpRight
                   className="h-3.5 w-3.5 text-neutral-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-black dark:text-white/50 dark:group-hover:text-white"
                   aria-hidden="true"
                 />
               </a>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
