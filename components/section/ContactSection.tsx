@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { useTheme } from "./ThemeProvider";
+import { useTheme } from "../ui/ThemeProvider";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./ContactSection.module.css";
 

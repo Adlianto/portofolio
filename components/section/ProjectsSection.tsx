@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
-import { useTheme } from "./ThemeProvider";
-import { usePageTransition } from "./PageTransitionProvider";
+import { useTheme } from "../ui/ThemeProvider";
+import { usePageTransition } from "../ui/PageTransitionProvider";
 import {
   ALL_PROJECTS,
   FEATURED_PROJECTS,

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { ALL_PROJECTS, type ProjectItem } from "@/lib/projects";
-import ProjectArtwork from "@/components/ProjectArtwork";
-import { useTheme } from "@/components/ThemeProvider";
-import { usePageTransition } from "@/components/PageTransitionProvider";
+import ProjectArtwork from "@/components/ui/ProjectArtwork";
+import { useTheme } from "@/components/ui/ThemeProvider";
+import { usePageTransition } from "@/components/ui/PageTransitionProvider";
 
 interface WorkDetailProps {
   project: ProjectItem;

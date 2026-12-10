@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
-import { AnimatedThemeToggler } from "./ui/AnimatedThemeToggler";
+import { AnimatedThemeToggler } from "./AnimatedThemeToggler";
 import { useTheme } from "./ThemeProvider";
 import { usePageTransition } from "./PageTransitionProvider";
 import { scrollToSection } from "@/lib/scroll";

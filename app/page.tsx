@@ -1,8 +1,8 @@
-import HeroSection from "../components/HeroSection";
-import AboutSection from "../components/AboutSection";
-import ProjectsSection from "../components/ProjectsSection";
-import ExperienceSection from "../components/ExperienceSection";
-import ContactSection from "../components/ContactSection";
+import HeroSection from "../components/section/HeroSection";
+import AboutSection from "../components/section/AboutSection";
+import ProjectsSection from "../components/section/ProjectsSection";
+import ExperienceSection from "../components/section/ExperienceSection";
+import ContactSection from "../components/section/ContactSection";
 import { VelocityMarquee } from "../components/ui/VelocityMarquee";
 
 

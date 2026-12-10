@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Plus } from "lucide-react";
-import { useTheme } from "./ThemeProvider";
+import { useTheme } from "../ui/ThemeProvider";
 import styles from "./ExperienceSection.module.css";
 
 gsap.registerPlugin(ScrollTrigger);

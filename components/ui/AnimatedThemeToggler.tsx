@@ -3,7 +3,7 @@
 import { useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "../ThemeProvider";
+import { useTheme } from "./ThemeProvider";
 
 export type TogglerVariant =
   | "circle"

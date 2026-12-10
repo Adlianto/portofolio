@@ -16,9 +16,9 @@ import {
   getNextSpiralProject,
   type SpiralProject,
 } from "@/lib/spiral-projects";
-import Navbar from "@/components/Navbar";
-import { useTheme } from "@/components/ThemeProvider";
-import { usePageTransition } from "@/components/PageTransitionProvider";
+import Navbar from "@/components/ui/Navbar";
+import { useTheme } from "@/components/ui/ThemeProvider";
+import { usePageTransition } from "@/components/ui/PageTransitionProvider";
 import { SpiralExperience } from "./SpiralExperience";
 import styles from "./ArchiveExperience.module.css";
 

@@ -5,7 +5,7 @@ import {
   getNextProject,
   getProjectBySlug,
 } from "@/lib/projects";
-import WorkDetail from "@/components/WorkDetail";
+import WorkDetail from "@/components/ui/WorkDetail";
 
 export function generateStaticParams() {
   return ALL_PROJECTS.map((project) => ({

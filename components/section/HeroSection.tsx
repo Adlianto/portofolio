@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
-import Navbar from "./Navbar";
-import StepCurtainPreloader from "./StepCurtainPreloader";
-import PilotHalftoneStage from "./PilotHalftoneStage";
-import { useTheme } from "./ThemeProvider";
-import { InteractiveVerticalMarquee } from "./ui/InteractiveVerticalMarquee";
+import Navbar from "../ui/Navbar";
+import StepCurtainPreloader from "../ui/StepCurtainPreloader";
+import PilotHalftoneStage from "../ui/PilotHalftoneStage";
+import { useTheme } from "../ui/ThemeProvider";
+import { InteractiveVerticalMarquee } from "../ui/InteractiveVerticalMarquee";
 import { scrollToSection } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);

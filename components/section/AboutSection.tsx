@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { VelocityMarquee } from "./ui/VelocityMarquee";
+import { VelocityMarquee } from "../ui/VelocityMarquee";
 import GithubContributionsSection from "./GithubContributionsSection";
 import StackSection from "./StackSection";
-import { useTheme } from "./ThemeProvider";
+import { useTheme } from "../ui/ThemeProvider";
 
 
 gsap.registerPlugin(ScrollTrigger);

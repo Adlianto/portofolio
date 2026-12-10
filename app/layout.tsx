@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter_Tight, Geist_Mono } from "next/font/google";
-import { ThemeProvider } from "../components/ThemeProvider";
-import { PageTransitionProvider } from "../components/PageTransitionProvider";
+import { ThemeProvider } from "../components/ui/ThemeProvider";
+import { PageTransitionProvider } from "../components/ui/PageTransitionProvider";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
