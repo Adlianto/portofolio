@@ -196,7 +196,7 @@ export default function GuestbookWidget() {
           name: trimmedName,
           message: trimmedMessage,
           website,
-          openedAt: openedAtRef.current,
+          elapsedMs: Math.max(0, Date.now() - openedAtRef.current),
           turnstileToken: turnstileTokenRef.current,
         }),
       });
@@ -243,6 +243,7 @@ export default function GuestbookWidget() {
       <button
         type="button"
         onClick={() => {
+          openedAtRef.current = Date.now();
           if (!hasOpened) {
             setHasOpened(true);
             requestAnimationFrame(() => setOpen(true));

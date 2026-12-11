@@ -34,10 +34,39 @@ const SECURITY_HEADERS = {
 };
 
 function getSupabaseConfig(): { url: string; serviceKey: string } | null {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
+  const serviceKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ""
+  ).trim();
+
   if (!url || !serviceKey) return null;
   return { url, serviceKey };
+}
+
+function buildSupabaseHeaders(
+  serviceKey: string,
+  extra: Record<string, string> = {}
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: serviceKey,
+    Accept: "application/json",
+    ...extra,
+  };
+  // Legacy service_role JWTs require Authorization: Bearer, while new sb_secret_ keys use apikey only
+  const isJwt = serviceKey.startsWith("eyJ") && serviceKey.split(".").length === 3;
+  if (isJwt) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
 }
 
 function getClientIp(request: NextRequest): string {
@@ -70,13 +99,25 @@ function isAllowedOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
 
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
-  if (!host) return true;
+  const allowedHosts = new Set<string>();
+  const rawForwarded = request.headers.get("x-forwarded-host");
+  if (rawForwarded) {
+    rawForwarded.split(",").forEach((h) => {
+      const clean = h.trim().toLowerCase();
+      if (clean) allowedHosts.add(clean);
+    });
+  }
+  const rawHost = request.headers.get("host");
+  if (rawHost) allowedHosts.add(rawHost.trim().toLowerCase());
+  if (process.env.VERCEL_URL) {
+    allowedHosts.add(process.env.VERCEL_URL.trim().toLowerCase());
+  }
+
+  if (allowedHosts.size === 0) return true;
 
   try {
     const parsedOrigin = new URL(origin);
-    return parsedOrigin.host === host;
+    return allowedHosts.has(parsedOrigin.host.toLowerCase());
   } catch {
     return false;
   }
@@ -160,16 +201,13 @@ async function fetchSupabaseEntries(
   const endpoint = `${url}/rest/v1/guestbook_entries?select=id,name,message,created_at&approved=eq.true&order=created_at.desc&limit=${FEED_LIMIT}`;
   const res = await fetch(endpoint, {
     method: "GET",
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      Accept: "application/json",
-    },
+    headers: buildSupabaseHeaders(serviceKey),
     cache: "no-store",
   });
 
   if (!res.ok) {
-    throw new Error(`Supabase GET failed: ${res.status}`);
+    const errBody = await res.text().catch(() => "");
+    throw new Error(`Supabase GET failed (${res.status}): ${errBody}`);
   }
 
   return (await res.json()) as PublicGuestbookEntry[];
@@ -194,17 +232,12 @@ async function checkSupabaseRateLimit(
     `${url}/rest/v1/guestbook_entries?${params.toString()}`,
     {
       method: "GET",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        Accept: "application/json",
-      },
+      headers: buildSupabaseHeaders(serviceKey),
       cache: "no-store",
     }
   );
 
   if (!res.ok) {
-    // Do not hard-fail if table is empty or check fails transiently; rely on memory limiter
     return { allowed: true };
   }
 
@@ -235,12 +268,10 @@ async function insertSupabaseEntry(
   const endpoint = `${url}/rest/v1/guestbook_entries?select=id,name,message,created_at`;
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
+    headers: buildSupabaseHeaders(serviceKey, {
       "Content-Type": "application/json",
       Prefer: "return=representation",
-    },
+    }),
     body: JSON.stringify({
       name: payload.name,
       message: payload.message,
@@ -251,7 +282,8 @@ async function insertSupabaseEntry(
   });
 
   if (!res.ok) {
-    throw new Error(`Supabase POST failed: ${res.status}`);
+    const errBody = await res.text().catch(() => "");
+    throw new Error(`Supabase POST failed (${res.status}): ${errBody}`);
   }
 
   const rows = (await res.json()) as PublicGuestbookEntry[];
@@ -342,6 +374,7 @@ export async function POST(request: NextRequest) {
     name?: unknown;
     message?: unknown;
     website?: unknown;
+    elapsedMs?: unknown;
     openedAt?: unknown;
     turnstileToken?: unknown;
   };
@@ -369,13 +402,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 5. Minimum human interaction time check
+  // 5. Minimum human interaction time check (clock-skew safe via client elapsedMs)
   const now = Date.now();
-  const openedAt =
-    typeof body.openedAt === "number" && Number.isFinite(body.openedAt)
-      ? body.openedAt
+  const elapsedMs =
+    typeof body.elapsedMs === "number" && Number.isFinite(body.elapsedMs)
+      ? body.elapsedMs
+      : typeof body.openedAt === "number" && Number.isFinite(body.openedAt)
+      ? Math.max(0, now - body.openedAt)
       : 0;
-  if (!openedAt || now - openedAt < MIN_HUMAN_SUBMIT_MS || openedAt > now + 5000) {
+
+  if (elapsedMs < MIN_HUMAN_SUBMIT_MS) {
     return NextResponse.json(
       { error: "Tunggu sebentar sebelum mengirim pesan." },
       { status: 429, headers: SECURITY_HEADERS }
@@ -465,6 +501,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { entry: created, storage: "supabase" },
         { status: 201, headers: SECURITY_HEADERS }
+      );
+    }
+
+    // Prevent EROFS crash on Vercel serverless read-only filesystem when Supabase env is not set
+    if (process.env.VERCEL === "1") {
+      return NextResponse.json(
+        {
+          error:
+            "Konfigurasi Supabase belum terpasang di Vercel Environment Variables (SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY).",
+        },
+        { status: 503, headers: SECURITY_HEADERS }
       );
     }
 
