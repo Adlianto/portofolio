@@ -88,35 +88,38 @@ export default function HeroSection() {
     const el = sectionRef.current;
     if (!el) return;
 
-    const updateLayout = () => {
-      const rect = el.getBoundingClientRect();
+    const applyDimensions = (w: number, h: number) => {
       rectRef.current = {
-        left: rect.left,
-        top: rect.top,
-        width: rect.width || window.innerWidth,
-        height: rect.height || window.innerHeight,
+        left: 0,
+        top: 0,
+        width: w || window.innerWidth,
+        height: h || window.innerHeight,
       };
 
-      const w = rectRef.current.width;
-      const h = rectRef.current.height;
-      const scale = Math.max(w / 1920, h / 1196);
+      const width = rectRef.current.width;
+      const height = rectRef.current.height;
+      const scale = Math.max(width / 1920, height / 1196);
       const virtW = 1920 * scale;
       const virtH = 1196 * scale;
-      const offX = (w - virtW) * 0.5;
-      const offY = (h - virtH) * 0.5;
+      const offX = (width - virtW) * 0.5;
+      const offY = (height - virtH) * 0.5;
       const pitch = 34 * scale;
       const posX = (((offX + (272 + 4.25) * scale) % pitch) + pitch) % pitch;
       const posY = (((offY + (64 + 4.25) * scale) % pitch) + pitch) % pitch;
 
-      // Update dot-matrix grid directly via DOM ref (eliminates forced reflow + React re-render on mount/resize)
       if (dotGridParallaxRef.current) {
         dotGridParallaxRef.current.style.backgroundSize = `${pitch.toFixed(2)}px ${pitch.toFixed(2)}px`;
         dotGridParallaxRef.current.style.backgroundPosition = `${posX.toFixed(2)}px ${posY.toFixed(2)}px`;
       }
     };
 
-    updateLayout();
-    const ro = new ResizeObserver(updateLayout);
+    // Use ResizeObserver contentRect (eliminates synchronous forced reflow on mount!)
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect) {
+        applyDimensions(rect.width, rect.height);
+      }
+    });
     ro.observe(el);
     return () => {
       ro.disconnect();
@@ -243,6 +246,7 @@ export default function HeroSection() {
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== "mouse") return;
       const { left, top, width, height } = rectRef.current;
       const nx = ((e.clientX - left) / width - 0.5) * 2;
       const ny = ((e.clientY - top) / height - 0.5) * 2;
@@ -263,6 +267,10 @@ export default function HeroSection() {
   );
 
   const handlePointerLeave = useCallback(() => {
+    if (pointerRafRef.current) {
+      cancelAnimationFrame(pointerRafRef.current);
+      pointerRafRef.current = 0;
+    }
     if (stageWrapperRef.current) {
       stageWrapperRef.current.style.transform = "translate3d(0px, 0px, 0)";
     }
@@ -298,7 +306,7 @@ export default function HeroSection() {
         ref={sectionRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative flex h-svh w-full flex-col justify-end overflow-hidden bg-[#F4F3EF] px-0 pt-24 pb-7 text-[#111111] select-none md:h-dvh lg:justify-center lg:py-0 dark:bg-[#111111] dark:text-white"
+        className="relative flex h-svh w-full flex-col justify-end overflow-hidden bg-[#F3F2EE] px-0 pt-24 pb-7 text-[#111111] select-none md:h-dvh lg:justify-center lg:py-0 dark:bg-[#0B0B0B] dark:text-white"
       >
         {/* Atmospheric Radial Glow & Vignette */}
         <div
@@ -341,7 +349,11 @@ export default function HeroSection() {
               }}
               className="flex h-full w-full items-stretch justify-center will-change-transform"
             >
-              <InteractiveVerticalMarquee text="アドリアント" baseSpeed={54} />
+              <InteractiveVerticalMarquee
+                text="アドリアント"
+                baseSpeed={54}
+                active={revealed}
+              />
             </div>
           </div>
         </div>

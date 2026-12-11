@@ -22,11 +22,13 @@ const LAB_EXPERIMENTS = ALL_PROJECTS.filter((p) => !p.featured).slice(0, 3);
 function ProjectShowcaseItem({
   project,
   featured = false,
+  teaser = false,
   onSelect,
   onPrefetch,
 }: {
   project: ProjectItem;
   featured?: boolean;
+  teaser?: boolean;
   onSelect: (p: ProjectItem) => void;
   onPrefetch?: (slug: string) => void;
 }) {
@@ -34,6 +36,7 @@ function ProjectShowcaseItem({
   const [videoReady, setVideoReady] = useState(false);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (teaser) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       onSelect(project);
@@ -42,23 +45,31 @@ function ProjectShowcaseItem({
 
   return (
     <article
-      role="button"
-      tabIndex={0}
-      aria-label={`Inspect case study: ${project.title}`}
-      onClick={() => onSelect(project)}
-      onKeyDown={handleKeyDown}
-      onFocus={() => onPrefetch?.(project.slug)}
-      onMouseEnter={() => {
-        setHovered(true);
-        onPrefetch?.(project.slug);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
-        setVideoReady(false);
-      }}
-      className={`group flex cursor-pointer flex-col rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 ${
-        featured ? "lg:col-span-2" : ""
-      }`}
+      role={teaser ? undefined : "button"}
+      tabIndex={teaser ? -1 : 0}
+      aria-label={teaser ? undefined : `Inspect case study: ${project.title}`}
+      onClick={teaser ? undefined : () => onSelect(project)}
+      onKeyDown={teaser ? undefined : handleKeyDown}
+      onFocus={teaser ? undefined : () => onPrefetch?.(project.slug)}
+      onMouseEnter={
+        teaser
+          ? undefined
+          : () => {
+              setHovered(true);
+              onPrefetch?.(project.slug);
+            }
+      }
+      onMouseLeave={
+        teaser
+          ? undefined
+          : () => {
+              setHovered(false);
+              setVideoReady(false);
+            }
+      }
+      className={`group flex flex-col rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 ${
+        teaser ? "pointer-events-none" : "cursor-pointer"
+      } ${featured ? "lg:col-span-2" : ""}`}
     >
       {/* Studio Matte Frame */}
       <div
@@ -76,11 +87,13 @@ function ProjectShowcaseItem({
                 ? "(max-width: 1024px) 100vw, 1200px"
                 : "(max-width: 1024px) 100vw, 50vw"
             }
-            className="project-media-parallax object-cover object-top transition-transform duration-500 ease-out will-change-transform group-hover:scale-[1.02]"
+            className={`${
+              teaser ? "" : "project-media-parallax "
+            }object-cover object-top transition-transform duration-500 ease-out will-change-transform group-hover:scale-[1.02]`}
           />
         )}
 
-        {hovered && project.videoSrc && (
+        {!teaser && hovered && project.videoSrc && (
           <video
             src={project.videoSrc}
             autoPlay
@@ -137,7 +150,6 @@ export default function ProjectsSection() {
   const isDark = theme === "dark";
   const prefetchedSlugsRef = useRef(new Set<string>());
 
-  // On-demand prefetch on hover/focus (eliminates 8 eager RSC requests on initial mobile mount)
   const prefetchProject = useCallback(
     (slug: string) => {
       if (prefetchedSlugsRef.current.has(slug)) return;
@@ -163,9 +175,9 @@ export default function ProjectsSection() {
 
   const openProject = useCallback(
     (project: ProjectItem) => {
-      router.push(`/works/${project.slug}`);
+      navigateTo(`/works/${project.slug}`, { label: project.title });
     },
-    [router]
+    [navigateTo]
   );
 
   // GSAP ScrollTrigger: desktop-only scrub parallax + lightweight lab row reveal
@@ -223,31 +235,32 @@ export default function ProjectsSection() {
       });
     });
 
-    const ctx = gsap.context(() => {
-      const labRows = gsap.utils.toArray<HTMLElement>(".lab-row");
-      if (labRows.length > 0) {
-        gsap.fromTo(
-          labRows,
-          { opacity: 0, y: 18 },
-          {
+    // Lightweight native IO reveal for Lab rows (zero ScrollTrigger forced reflow on mobile)
+    const labEl = section.querySelector<HTMLElement>("#lab");
+    const labRows = gsap.utils.toArray<HTMLElement>(".lab-row", section);
+    let labIo: IntersectionObserver | null = null;
+    if (labEl && labRows.length > 0) {
+      gsap.set(labRows, { opacity: 0, y: 18 });
+      labIo = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          gsap.to(labRows, {
             opacity: 1,
             y: 0,
             duration: 0.65,
             stagger: 0.08,
             ease: "power3.out",
-            scrollTrigger: {
-              trigger: "#lab",
-              start: "top 84%",
-              once: true,
-            },
-          }
-        );
-      }
-    }, section);
+          });
+          labIo?.disconnect();
+        },
+        { threshold: 0.12 }
+      );
+      labIo.observe(labEl);
+    }
 
     return () => {
       mm.revert();
-      ctx.revert();
+      labIo?.disconnect();
     };
   }, []);
 
@@ -272,8 +285,18 @@ export default function ProjectsSection() {
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-10">
         <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end lg:mb-16">
-          <h2 className="text-[clamp(2rem,3.6vw,3.35rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[#111111] dark:text-white">
-            Selected Works
+          <h2 className="text-[clamp(2.4rem,5.2vw,5.2rem)] font-extrabold leading-[0.94] tracking-[-0.06em] uppercase text-[#111111] dark:text-white">
+            Selected{" "}
+            <span
+              className="text-transparent"
+              style={{
+                WebkitTextStroke: isDark
+                  ? "1.5px #f3f2ee"
+                  : "1.5px #111111",
+              }}
+            >
+              Works.
+            </span>
           </h2>
           <p className="max-w-sm text-[14px] leading-[1.6] text-neutral-600 dark:text-white/55">
             Production web applications, transactional backends, and interactive
@@ -295,7 +318,6 @@ export default function ProjectsSection() {
 
         {/* 2-Column Teaser Row: Sharp Top -> Progressive Transparent Blur Dissolve + Glass "View All" Pill */}
         <div className="relative mt-14 lg:mt-16">
-          {/* Cards fade smoothly via alpha mask so top stays crisp and bottom dissolves into background */}
           <div
             aria-hidden="true"
             style={{
@@ -310,12 +332,13 @@ export default function ProjectsSection() {
               <ProjectShowcaseItem
                 key={project.id}
                 project={project}
+                teaser
                 onSelect={openProject}
               />
             ))}
           </div>
 
-          {/* Progressive Transparent Blur Veil (zero solid black fill) */}
+          {/* Progressive Transparent Blur Veil */}
           <div
             aria-hidden="true"
             style={{
@@ -327,7 +350,7 @@ export default function ProjectsSection() {
             className="pointer-events-none absolute inset-0 z-10 backdrop-blur-[10px]"
           />
 
-          {/* Centered Translucent Glass "View All" Pill (matching reference placement) */}
+          {/* Centered Translucent Glass "View All" Pill */}
           <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center pb-14 sm:pb-20">
             <Link
               href="/archive"

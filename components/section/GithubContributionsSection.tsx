@@ -100,6 +100,7 @@ export default function GithubContributionsSection({
   const isDark = theme === "dark";
 
   const [selectedYear, setSelectedYear] = useState<string>("last");
+  const [shouldFetch, setShouldFetch] = useState(false);
   const [data, setData] = useState<ContributionsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,7 +134,26 @@ export default function GithubContributionsSection({
     setTooltip(null);
   };
 
+  // Defer GitHub API fetch & Canvas 2D draw until user scrolls near the graph
   useEffect(() => {
+    const el = stageRef.current;
+    if (!el || shouldFetch) return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShouldFetch(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shouldFetch]);
+
+  useEffect(() => {
+    if (!shouldFetch) return;
     let cancelled = false;
 
     fetch(`/api/github-contributions?year=${encodeURIComponent(selectedYear)}`)
@@ -156,7 +176,7 @@ export default function GithubContributionsSection({
     return () => {
       cancelled = true;
     };
-  }, [selectedYear]);
+  }, [selectedYear, shouldFetch]);
 
   const { cells, totalWeeks, monthLabels } = useMemo(() => {
     const days = data?.days ?? [];

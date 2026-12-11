@@ -18,7 +18,8 @@ export default function ContactSection() {
   const stickyRef = useRef<HTMLDivElement | null>(null);
   const iconRef = useRef<HTMLSpanElement | null>(null);
 
-  // Smooth scroll-driven progress (--contact-scroll: 0 -> 1)
+  // IO-gated scroll-driven progress (--contact-scroll: 0 -> 1)
+  // Zero scroll work or getBoundingClientRect() calls while #contact is offscreen
   useEffect(() => {
     const section = sectionRef.current;
     const sticky = stickyRef.current;
@@ -35,47 +36,82 @@ export default function ContactSection() {
     }
 
     let rafId = 0;
+    let isNear = false;
+    let scrollBound = false;
+    let sectionH = 0;
+    let stickyH = 0;
+    let lastProgress = -1;
 
     const updateProgress = () => {
       rafId = 0;
-      const sectionRect = section.getBoundingClientRect();
-      const stickyRect = sticky.getBoundingClientRect();
-      const scrollableDistance = Math.max(
-        sectionRect.height - stickyRect.height,
-        1
-      );
-      const progress = Math.min(
-        Math.max(-sectionRect.top / scrollableDistance, 0),
-        1
-      );
+      const scrollableDistance = Math.max(sectionH - stickyH, 1);
+      const top = section.getBoundingClientRect().top;
+      const progress = Math.min(Math.max(-top / scrollableDistance, 0), 1);
+
+      if (Math.abs(progress - lastProgress) < 0.0005) return;
+      lastProgress = progress;
 
       section.style.setProperty("--contact-scroll", progress.toFixed(4));
-      section.dataset.visible = progress > 0.22 ? "true" : "false";
+      const vis = progress > 0.22 ? "true" : "false";
+      if (section.dataset.visible !== vis) {
+        section.dataset.visible = vis;
+      }
     };
 
     const scheduleUpdate = () => {
-      if (!rafId) {
+      if (!rafId && isNear) {
         rafId = window.requestAnimationFrame(updateProgress);
       }
     };
 
-    const resizeObserver = new ResizeObserver(scheduleUpdate);
-    updateProgress();
+    const bindScroll = () => {
+      if (scrollBound) return;
+      scrollBound = true;
+      window.addEventListener("scroll", scheduleUpdate, { passive: true });
+      scheduleUpdate();
+    };
+
+    const unbindScroll = () => {
+      if (!scrollBound) return;
+      scrollBound = false;
+      window.removeEventListener("scroll", scheduleUpdate);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    // Cache heights via ResizeObserver (avoids forced reflows on mount & scroll)
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === section) {
+          sectionH = entry.contentRect.height;
+        } else if (entry.target === sticky) {
+          stickyH = entry.contentRect.height;
+        }
+      }
+      scheduleUpdate();
+    });
     resizeObserver.observe(section);
     resizeObserver.observe(sticky);
 
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("resize", scheduleUpdate);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isNear = Boolean(entry?.isIntersecting);
+        if (isNear) {
+          bindScroll();
+        } else {
+          unbindScroll();
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+    io.observe(section);
 
     return () => {
+      unbindScroll();
+      io.disconnect();
       resizeObserver.disconnect();
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-      }
     };
   }, []);
 
@@ -126,9 +162,7 @@ export default function ContactSection() {
 
         {/* Split-Parallax Intro Layer */}
         <div className={styles.intro} aria-hidden="true">
-          <span className={`font-mono ${styles.introEyebrow}`}>
-            One last thing · 06 / Contact
-          </span>
+          <span className={`font-mono ${styles.introEyebrow}`}></span>
 
           <p className={styles.introTitle}>
             <span>Adlianto</span>
@@ -175,6 +209,16 @@ export default function ContactSection() {
               className={styles.headerActionBtn}
             >
               <span>GitHub</span>
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/adlianto"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.headerActionBtn}
+            >
+              <span>LinkedIn</span>
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </a>
           </div>

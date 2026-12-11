@@ -1,10 +1,21 @@
+import dynamic from "next/dynamic";
 import HeroSection from "../components/section/HeroSection";
-import AboutSection from "../components/section/AboutSection";
-import ProjectsSection from "../components/section/ProjectsSection";
-import ExperienceSection from "../components/section/ExperienceSection";
-import ContactSection from "../components/section/ContactSection";
-import { VelocityMarquee } from "../components/ui/VelocityMarquee";
 
+// Code-split below-the-fold sections (default ssr: true preserves SEO, anchors, and CLS = 0)
+const AboutSection = dynamic(
+  () => import("../components/section/AboutSection")
+);
+const ProjectsSection = dynamic(
+  () => import("../components/section/ProjectsSection")
+);
+const ContactSection = dynamic(
+  () => import("../components/section/ContactSection")
+);
+const VelocityMarquee = dynamic(() =>
+  import("../components/ui/VelocityMarquee").then((m) => ({
+    default: m.VelocityMarquee,
+  }))
+);
 
 export default function Home() {
   return (
@@ -12,7 +23,6 @@ export default function Home() {
       <HeroSection />
       <AboutSection />
       <ProjectsSection />
-      <ExperienceSection />
       <div className="relative z-10 border-y border-black/[0.07] bg-white/35 dark:border-white/[0.06] dark:bg-white/[0.015]">
         <VelocityMarquee />
       </div>

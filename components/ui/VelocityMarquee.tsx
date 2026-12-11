@@ -1,10 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface VelocityMarqueeProps {
   items?: string[];
@@ -45,15 +41,18 @@ export function VelocityMarquee({
     ).matches;
     if (prefersReducedMotion) return;
 
-    let loopWidth = firstTrack.getBoundingClientRect().width;
+    // Zero-GSAP, zero-forced-reflow scroll velocity marquee (runs ONLY when in view)
+    let loopWidth = 0;
     let baseX = 0;
     let direction = 1;
     let smoothVelocity = 0;
     let isInView = false;
-    let tickerActive = false;
+    let rafId = 0;
+    let prevTime = performance.now();
+    let prevScrollY = window.scrollY;
 
-    const ro = new ResizeObserver(() => {
-      const w = firstTrack.getBoundingClientRect().width;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0;
       if (w > 0) {
         loopWidth = w;
         baseX = wrapPx(-loopWidth, 0, baseX);
@@ -61,19 +60,25 @@ export function VelocityMarquee({
     });
     ro.observe(firstTrack);
 
-    const tracker = ScrollTrigger.create({
-      start: 0,
-      end: "max",
-    });
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
-    const onTick = (_time: number, deltaMs: number) => {
-      if (loopWidth <= 0 || !isInView || document.hidden) return;
+    const tick = (now: number) => {
+      rafId = 0;
+      if (!isInView || document.hidden) return;
 
-      const dt = Math.min(deltaMs, 50) / 1000;
-      const rawVel = tracker.getVelocity();
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+      prevTime = now;
+
+      const currentScrollY = window.scrollY;
+      const rawVel = (currentScrollY - prevScrollY) / dt;
+      prevScrollY = currentScrollY;
+
       const clampedVel = Math.max(-1800, Math.min(1800, rawVel));
-
-      // Smooth spring-like damping toward current scroll velocity
       smoothVelocity += (clampedVel - smoothVelocity) * Math.min(1, dt * 10);
 
       const vf = (smoothVelocity / 1800) * 3.2;
@@ -83,59 +88,58 @@ export function VelocityMarquee({
         direction = 1;
       }
 
-      const speed = baseVelocity * (1 + Math.abs(vf));
-      baseX = wrapPx(-loopWidth, 0, baseX - direction * speed * dt);
-      rail.style.transform = `translate3d(${baseX.toFixed(2)}px, 0, 0)`;
+      if (loopWidth > 0) {
+        const speed = baseVelocity * (1 + Math.abs(vf));
+        baseX = wrapPx(-loopWidth, 0, baseX - direction * speed * dt);
+        rail.style.transform = `translate3d(${baseX.toFixed(2)}px, 0, 0)`;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    const syncTicker = () => {
+    const syncLoop = () => {
       const shouldRun = isInView && !document.hidden;
-      if (shouldRun && !tickerActive) {
-        gsap.ticker.add(onTick);
-        tickerActive = true;
-      } else if (!shouldRun && tickerActive) {
-        gsap.ticker.remove(onTick);
-        tickerActive = false;
+      if (shouldRun && rafId === 0) {
+        prevTime = performance.now();
+        prevScrollY = window.scrollY;
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldRun) {
+        stopLoop();
       }
     };
 
     const io = new IntersectionObserver(
-      (entries) => {
-        isInView = entries[0]?.isIntersecting ?? false;
-        syncTicker();
+      ([entry]) => {
+        isInView = Boolean(entry?.isIntersecting);
+        syncLoop();
       },
       { rootMargin: "120px 0px" }
     );
     io.observe(wrapper);
 
-    document.addEventListener("visibilitychange", syncTicker);
+    document.addEventListener("visibilitychange", syncLoop);
 
     return () => {
-      if (tickerActive) gsap.ticker.remove(onTick);
+      stopLoop();
       io.disconnect();
-      document.removeEventListener("visibilitychange", syncTicker);
-      tracker.kill();
+      document.removeEventListener("visibilitychange", syncLoop);
       ro.disconnect();
     };
   }, [baseVelocity, items]);
 
-  const renderTrack = (keyPrefix: string, attachRef = false) => (
-    <div
-      ref={attachRef ? trackRef : undefined}
-      aria-hidden={!attachRef}
-      className="flex shrink-0 flex-nowrap items-center whitespace-nowrap"
-    >
-      {items.map((label, idx) => (
+  const renderGroup = (keyPrefix: string) => (
+    <div className="flex shrink-0 items-center">
+      {items.map((text, idx) => (
         <div
           key={`${keyPrefix}-${idx}`}
-          className="inline-flex shrink-0 flex-nowrap items-center whitespace-nowrap"
+          className="flex shrink-0 items-center"
         >
-          <span className="text-[clamp(1.75rem,3.6vw,3.1rem)] font-semibold leading-none tracking-[-0.03em] text-[#111111] uppercase dark:text-white">
-            {label}
+          <span className="px-6 font-mono text-[clamp(0.75rem,1.05vw,0.88rem)] font-medium uppercase tracking-[0.26em] text-neutral-500 dark:text-white/40">
+            {text}
           </span>
           <span
             aria-hidden="true"
-            className="mx-6 inline-block h-2 w-2 shrink-0 rounded-full bg-neutral-400 sm:mx-8 dark:bg-white/35"
+            className="h-1 w-1 rounded-full bg-black/25 dark:bg-white/25"
           />
         </div>
       ))}
@@ -145,21 +149,21 @@ export function VelocityMarquee({
   return (
     <div
       ref={wrapperRef}
-      style={{
-        maskImage:
-          "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
-      }}
-      className={`relative w-full overflow-hidden py-4 select-none sm:py-5 ${className}`}
+      aria-hidden="true"
+      className={`relative w-full overflow-hidden py-5 select-none ${className}`}
     >
       <div
         ref={railRef}
-        className="flex w-max flex-nowrap items-center will-change-transform"
+        className="flex w-max items-center will-change-transform"
       >
-        {renderTrack("t0", true)}
-        {renderTrack("t1")}
-        {renderTrack("t2")}
+        <div ref={trackRef} className="flex shrink-0 items-center">
+          {renderGroup("a1")}
+          {renderGroup("a2")}
+        </div>
+        <div className="flex shrink-0 items-center">
+          {renderGroup("b1")}
+          {renderGroup("b2")}
+        </div>
       </div>
     </div>
   );

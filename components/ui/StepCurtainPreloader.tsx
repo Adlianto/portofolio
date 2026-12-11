@@ -76,19 +76,19 @@ export default function StepCurtainPreloader({
     const checkpoints = isMobile
       ? [
           { time: 0, value: 1 },
-          { time: 160, value: 36 },
-          { time: 310, value: 48 },
-          { time: 490, value: 78 },
-          { time: 690, value: 89 },
-          { time: 900, value: 100 },
+          { time: 110, value: 38 },
+          { time: 210, value: 58 },
+          { time: 330, value: 84 },
+          { time: 440, value: 94 },
+          { time: 540, value: 100 },
         ]
       : [
           { time: 0, value: 1 },
-          { time: 220, value: 34 },
-          { time: 420, value: 44 },
-          { time: 660, value: 76 },
-          { time: 920, value: 86 },
-          { time: 1250, value: 100 },
+          { time: 160, value: 36 },
+          { time: 310, value: 52 },
+          { time: 490, value: 78 },
+          { time: 690, value: 90 },
+          { time: 880, value: 100 },
         ];
 
     const stepOffset = 0.095;

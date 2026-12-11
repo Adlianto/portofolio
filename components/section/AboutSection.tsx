@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { VelocityMarquee } from "../ui/VelocityMarquee";
-import GithubContributionsSection from "./GithubContributionsSection";
-import StackSection from "./StackSection";
 import { useTheme } from "../ui/ThemeProvider";
+
+const GithubContributionsSection = dynamic(
+  () => import("./GithubContributionsSection")
+);
+const StackSection = dynamic(() => import("./StackSection"));
 
 
 gsap.registerPlugin(ScrollTrigger);
@@ -48,126 +52,131 @@ export default function AboutSection() {
     ).matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
-      // 1. Portrait frame entrance
-      if (photoCardRef.current) {
-        gsap.fromTo(
-          photoCardRef.current,
-          { opacity: 0, y: 36, scale: 0.97 },
-          {
+    const ios: IntersectionObserver[] = [];
+
+    // 1. Portrait frame entrance (native IO -> zero ScrollTrigger forced reflow on mobile)
+    const photoEl = photoCardRef.current;
+    if (photoEl) {
+      gsap.set(photoEl, { opacity: 0, y: 36, scale: 0.97 });
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          gsap.to(photoEl, {
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.9,
+            duration: 0.85,
             ease: "power3.out",
-            scrollTrigger: {
-              trigger: photoCardRef.current,
-              start: "top 84%",
-              once: true,
-            },
-          }
-        );
-      }
+          });
+          io.disconnect();
+        },
+        { threshold: 0.12 }
+      );
+      io.observe(photoEl);
+      ios.push(io);
+    }
 
-      // 2. Staggered editorial typography reveal
-      if (copyColRef.current) {
-        const blocks = copyColRef.current.querySelectorAll(".about-reveal");
-        gsap.fromTo(
-          blocks,
-          { opacity: 0, y: 26 },
-          {
+    // 2. Staggered editorial typography reveal (native IO)
+    const copyEl = copyColRef.current;
+    if (copyEl) {
+      const blocks = copyEl.querySelectorAll(".about-reveal");
+      gsap.set(blocks, { opacity: 0, y: 24 });
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          gsap.to(blocks, {
             opacity: 1,
             y: 0,
-            duration: 0.85,
-            stagger: 0.09,
+            duration: 0.8,
+            stagger: 0.08,
             ease: "power3.out",
+          });
+          io.disconnect();
+        },
+        { threshold: 0.12 }
+      );
+      io.observe(copyEl);
+      ios.push(io);
+    }
+
+    // 3. Desktop-only scrub parallax (zero ScrollTrigger on mobile!)
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 768px)", () => {
+      if (dotGridRef.current) {
+        gsap.fromTo(
+          dotGridRef.current,
+          { yPercent: -5 },
+          {
+            yPercent: 5,
+            ease: "none",
             scrollTrigger: {
-              trigger: copyColRef.current,
-              start: "top 82%",
-              once: true,
+              trigger: section,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
             },
           }
         );
       }
 
-      // 3. Desktop-only scrub parallax (avoids mobile forced reflows & scroll jank)
-      const mm = gsap.matchMedia();
-      mm.add("(min-width: 768px)", () => {
-        if (dotGridRef.current) {
-          gsap.fromTo(
-            dotGridRef.current,
-            { yPercent: -5 },
-            {
-              yPercent: 5,
-              ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.7,
-              },
-            }
-          );
-        }
+      if (photoImgRef.current && photoCardRef.current) {
+        gsap.fromTo(
+          photoImgRef.current,
+          { yPercent: -5, scale: 1.07 },
+          {
+            yPercent: 5,
+            scale: 1.01,
+            ease: "none",
+            scrollTrigger: {
+              trigger: photoCardRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.8,
+            },
+          }
+        );
+      }
+    });
 
-        if (photoImgRef.current && photoCardRef.current) {
-          gsap.fromTo(
-            photoImgRef.current,
-            { yPercent: -5, scale: 1.07 },
-            {
-              yPercent: 5,
-              scale: 1.01,
-              ease: "none",
-              scrollTrigger: {
-                trigger: photoCardRef.current,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.8,
-              },
-            }
-          );
-        }
-      });
+    mm.add("(min-width: 1024px)", () => {
+      if (leftColParallaxRef.current) {
+        gsap.fromTo(
+          leftColParallaxRef.current,
+          { y: 20 },
+          {
+            y: -20,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.85,
+            },
+          }
+        );
+      }
 
-      mm.add("(min-width: 1024px)", () => {
-        if (leftColParallaxRef.current) {
-          gsap.fromTo(
-            leftColParallaxRef.current,
-            { y: 20 },
-            {
-              y: -20,
-              ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.85,
-              },
-            }
-          );
-        }
-
-        if (rightColParallaxRef.current) {
-          gsap.fromTo(
-            rightColParallaxRef.current,
-            { y: 40 },
-            {
-              y: -12,
-              ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.95,
-              },
-            }
-          );
-        }
-      });
-    }, section);
+      if (rightColParallaxRef.current) {
+        gsap.fromTo(
+          rightColParallaxRef.current,
+          { y: 40 },
+          {
+            y: -12,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.95,
+            },
+          }
+        );
+      }
+    });
 
     return () => {
-      ctx.revert();
+      ios.forEach((io) => io.disconnect());
+      mm.revert();
     };
   }, []);
 

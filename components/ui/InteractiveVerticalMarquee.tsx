@@ -6,6 +6,7 @@ interface InteractiveVerticalMarqueeProps {
   text?: string;
   /** Base downward cruise speed in px/s */
   baseSpeed?: number;
+  active?: boolean;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ function wrapOffset(val: number, span: number) {
 export function InteractiveVerticalMarquee({
   text = "アドリアント",
   baseSpeed = 52,
+  active = true,
   className = "",
 }: InteractiveVerticalMarqueeProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -35,21 +37,20 @@ export function InteractiveVerticalMarquee({
   });
 
   useEffect(() => {
+    if (!active) return;
+
     const container = containerRef.current;
     const firstHalf = firstHalfRef.current;
     const track = trackRef.current;
     if (!container || !firstHalf || !track) return;
 
-    const measure = () => {
-      const h = firstHalf.getBoundingClientRect().height;
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height ?? 0;
       if (h > 0) {
         physicsRef.current.halfHeight = h;
         physicsRef.current.offsetY = wrapOffset(physicsRef.current.offsetY, h);
       }
-    };
-
-    measure();
-    const ro = new ResizeObserver(measure);
+    });
     ro.observe(firstHalf);
 
     const prefersReducedMotion = window.matchMedia(
@@ -125,7 +126,7 @@ export function InteractiveVerticalMarquee({
       document.removeEventListener("visibilitychange", onVisibilityChange);
       ro.disconnect();
     };
-  }, [baseSpeed]);
+  }, [baseSpeed, active]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Do not hijack touch scrolling on mobile/tablet — keep interactive drag for mouse/pen only

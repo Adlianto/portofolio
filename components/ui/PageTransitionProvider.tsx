@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import gsap from "gsap";
+import type gsap from "gsap";
 import { useTheme } from "./ThemeProvider";
 
 interface NavigateOptions {
@@ -128,6 +128,14 @@ export function PageTransitionProvider({
   const revealDelayTimerRef = useRef<number | null>(null);
   const activeTlRef = useRef<gsap.core.Timeline | null>(null);
   const rollTweenRef = useRef<gsap.core.Tween | null>(null);
+  const gsapRef = useRef<typeof gsap | null>(null);
+
+  const loadGsap = useCallback(async () => {
+    if (gsapRef.current) return gsapRef.current;
+    const mod = await import("gsap");
+    gsapRef.current = mod.default;
+    return mod.default;
+  }, []);
 
   const clearTimers = useCallback(() => {
     if (fallbackTimerRef.current !== null) {
@@ -164,13 +172,14 @@ export function PageTransitionProvider({
     []
   );
 
-  const runReveal = useCallback(() => {
+  const runReveal = useCallback(async () => {
     if (phaseRef.current === "revealing" || phaseRef.current === "idle") return;
     phaseRef.current = "revealing";
     clearTimers();
     activeTlRef.current?.kill();
     stopRoll();
 
+    const gsap = await loadGsap();
     const state = { p: 1, stripOpacity: 1, stripScale: 1 };
 
     const tl = gsap.timeline({
@@ -217,7 +226,7 @@ export function PageTransitionProvider({
     );
 
     activeTlRef.current = tl;
-  }, [applyShutterFrame, clearTimers, stopRoll]);
+  }, [applyShutterFrame, clearTimers, loadGsap, stopRoll]);
 
   // Trigger reveal once the destination pathname has mounted
   useEffect(() => {
@@ -274,98 +283,96 @@ export function PageTransitionProvider({
       setIsActive(true);
       router.prefetch(href);
 
-      requestAnimationFrame(() => {
-        activeTlRef.current?.kill();
-        stopRoll();
+      loadGsap().then((gsap) => {
+        requestAnimationFrame(() => {
+          activeTlRef.current?.kill();
+          stopRoll();
 
-        const state = { p: 0, stripOpacity: 0, stripScale: 1.38 };
-        applyShutterFrame(0, 0, 1.38);
+          const state = { p: 0, stripOpacity: 0, stripScale: 1.38 };
+          applyShutterFrame(0, 0, 1.38);
 
-        if (barsTrackRef.current) {
-          gsap.set(barsTrackRef.current, { x: 0, y: 0 });
-        }
-        if (hudRef.current) {
-          gsap.set(hudRef.current, { opacity: 0 });
-        }
+          if (barsTrackRef.current) {
+            gsap.set(barsTrackRef.current, { x: 0, y: 0 });
+          }
+          if (hudRef.current) {
+            gsap.set(hudRef.current, { opacity: 0 });
+          }
 
-        const tl = gsap.timeline({
-          onUpdate: () => {
-            applyShutterFrame(state.p, state.stripOpacity, state.stripScale);
-          },
-          onComplete: () => {
-            phaseRef.current = "waiting";
+          const tl = gsap.timeline({
+            onUpdate: () => {
+              applyShutterFrame(state.p, state.stripOpacity, state.stripScale);
+            },
+            onComplete: () => {
+              phaseRef.current = "waiting";
 
-            // Subtle filmstrip roll while destination page prepares (vertical on mobile, horizontal on desktop)
-            if (barsTrackRef.current) {
-              rollTweenRef.current = gsap.to(
-                barsTrackRef.current,
-                verticalMode
-                  ? {
-                      y: -BAR_STEP,
-                      duration: 0.75,
-                      ease: "none",
-                      repeat: -1,
-                    }
-                  : {
-                      x: -BAR_STEP,
-                      duration: 0.75,
-                      ease: "none",
-                      repeat: -1,
-                    }
-              );
-            }
+              // Subtle filmstrip roll while destination page prepares (vertical on mobile, horizontal on desktop)
+              if (barsTrackRef.current) {
+                rollTweenRef.current = gsap.to(
+                  barsTrackRef.current,
+                  verticalMode
+                    ? {
+                        y: -BAR_STEP,
+                        duration: 0.75,
+                        ease: "none",
+                        repeat: -1,
+                      }
+                    : {
+                        x: -BAR_STEP,
+                        duration: 0.75,
+                        ease: "none",
+                        repeat: -1,
+                      }
+                );
+              }
 
-            router.push(href);
+              router.push(href);
 
-            // Only reveal early if staying on the exact same pathname (hash-only jump).
-            // For cross-page navigation, wait until `usePathname()` actually switches to
-            // the new page (with a generous 8s emergency failsafe so slow dev compilation
-            // never opens the curtain prematurely on the old page).
-            const maxWait = cleanTargetPath === pathname ? 260 : 8000;
-            fallbackTimerRef.current = window.setTimeout(() => {
-              runReveal();
-            }, maxWait);
-          },
-        });
+              const maxWait = cleanTargetPath === pathname ? 260 : 8000;
+              fallbackTimerRef.current = window.setTimeout(() => {
+                runReveal();
+              }, maxWait);
+            },
+          });
 
-        // 1. Concave panoramic shutter closes inward (00:01 -> 00:02 -> 00:03)
-        tl.to(
-          state,
-          {
-            p: 1,
-            duration: 0.56,
-            ease: "power4.inOut",
-          },
-          0
-        )
-          // 2. Curved 14-bar filmstrip contracts cleanly into center focus
-          .to(
+          // 1. Concave panoramic shutter closes inward
+          tl.to(
             state,
             {
-              stripOpacity: 1,
-              stripScale: 1,
-              duration: 0.36,
-              ease: "power3.out",
+              p: 1,
+              duration: 0.56,
+              ease: "power4.inOut",
             },
-            0.24
-          );
+            0
+          )
+            // 2. Curved filmstrip contracts cleanly into center focus
+            .to(
+              state,
+              {
+                stripOpacity: 1,
+                stripScale: 1,
+                duration: 0.36,
+                ease: "power3.out",
+              },
+              0.24
+            );
 
-        if (hudRef.current) {
-          tl.to(
-            hudRef.current,
-            {
-              opacity: 1,
-              duration: 0.28,
-              ease: "power2.out",
-            },
-            0.22
-          );
-        }
+          if (hudRef.current) {
+            tl.to(
+              hudRef.current,
+              {
+                opacity: 1,
+                duration: 0.28,
+                ease: "power2.out",
+              },
+              0.22
+            );
+          }
 
-        activeTlRef.current = tl;
+          activeTlRef.current = tl;
+        });
       });
     },
-    [applyShutterFrame, pathname, router, runReveal, stopRoll]
+    [applyShutterFrame, loadGsap, pathname, router, runReveal, stopRoll]
   );
 
   return (
@@ -374,14 +381,12 @@ export function PageTransitionProvider({
     >
       {children}
 
-      {/* Curved Panoramic Filmstrip Shutter Overlay (Opsi 2: Warm Sand #E8E5DC + #F8F7F4 Bars + #21FFC0 Mint) */}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 z-[120] overflow-hidden ${
-          isActive ? "pointer-events-auto" : "pointer-events-none"
-        }`}
-        style={{ visibility: isActive ? "visible" : "hidden" }}
-      >
+      {/* Conditionally mount Curved Panoramic Shutter ONLY during active transitions (zero idle DOM) */}
+      {isActive && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-auto fixed inset-0 z-[120] overflow-hidden"
+        >
         <svg
           viewBox={isVertical ? "0 0 600 1000" : "0 0 1000 600"}
           preserveAspectRatio="none"
@@ -495,6 +500,7 @@ export function PageTransitionProvider({
           </span>
         </div>
       </div>
+      )}
     </PageTransitionContext.Provider>
   );
 }
