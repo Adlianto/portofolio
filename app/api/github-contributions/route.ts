@@ -48,7 +48,28 @@ const LANG_FRAMEWORK_HINT: Record<string, string> = {
   Blade: "Laravel",
 };
 
-async function fetchTopLanguages(token?: string): Promise<LanguageStat[]> {
+const CACHE_SECONDS = 300; // 5 minutes for near-realtime updates
+
+function formatTopLanguages(
+  weights: Map<string, number>,
+  colorOverrides?: Map<string, string>
+): LanguageStat[] {
+  const sorted = Array.from(weights.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
+
+  const totalWeight = sorted.reduce((acc, [, w]) => acc + w, 0);
+  if (totalWeight <= 0) return [];
+
+  return sorted.map(([name, w]) => ({
+    name,
+    percentage: Number(((w / totalWeight) * 100).toFixed(1)),
+    color: LANG_COLORS[name] || colorOverrides?.get(name) || "#8B949E",
+    framework: LANG_FRAMEWORK_HINT[name],
+  }));
+}
+
+async function fetchTopLanguagesFallback(token?: string): Promise<LanguageStat[]> {
   try {
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
@@ -64,7 +85,7 @@ async function fetchTopLanguages(token?: string): Promise<LanguageStat[]> {
       )}/repos?per_page=100&type=owner&sort=updated`,
       {
         headers,
-        next: { revalidate: 3600 },
+        next: { revalidate: CACHE_SECONDS },
       }
     );
 
@@ -79,25 +100,13 @@ async function fetchTopLanguages(token?: string): Promise<LanguageStat[]> {
     const weights = new Map<string, number>();
     for (const repo of repos) {
       if (repo.fork || !repo.language) continue;
-      // Merge Blade templates into PHP (Laravel) so percentages stay clean & accurate
       const lang = repo.language === "Blade" ? "PHP" : repo.language;
-      const weight = Math.max(10, Number(repo.size) || 10);
+      // Dampen raw repo disk size (sqrt) so 1 asset-heavy repo cannot skew percentages to 90%+
+      const weight = Math.sqrt(Math.max(10, Number(repo.size) || 10));
       weights.set(lang, (weights.get(lang) || 0) + weight);
     }
 
-    const sorted = Array.from(weights.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-
-    const totalWeight = sorted.reduce((acc, [, w]) => acc + w, 0);
-    if (totalWeight <= 0) return [];
-
-    return sorted.map(([name, w]) => ({
-      name,
-      percentage: Number(((w / totalWeight) * 100).toFixed(1)),
-      color: LANG_COLORS[name] || "#8B949E",
-      framework: LANG_FRAMEWORK_HINT[name],
-    }));
+    return formatTopLanguages(weights);
   } catch {
     return [];
   }
@@ -188,6 +197,19 @@ async function fetchFromGraphQL(
             }
           }
         }
+        repositories(ownerAffiliations: OWNER, isFork: false, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+          nodes {
+            languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+              edges {
+                size
+                node {
+                  name
+                  color
+                }
+              }
+            }
+          }
+        }
       }
     }
   `;
@@ -197,12 +219,13 @@ async function fetchFromGraphQL(
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
+      "User-Agent": "portfolio-adlianto",
     },
     body: JSON.stringify({
       query,
       variables: { login: USERNAME, from, to },
     }),
-    next: { revalidate: 3600 },
+    next: { revalidate: CACHE_SECONDS },
   });
 
   if (!res.ok) {
@@ -229,6 +252,23 @@ async function fetchFromGraphQL(
     level: levelFromCount(d.count, maxCount),
   }));
 
+  // Aggregate accurate Linguist code byte counts across all non-fork owned repos (same as github-readme-stats)
+  const langWeights = new Map<string, number>();
+  const langColors = new Map<string, string>();
+  const repoNodes = json?.data?.user?.repositories?.nodes ?? [];
+  for (const repo of repoNodes) {
+    for (const edge of repo?.languages?.edges ?? []) {
+      const rawName = edge?.node?.name as string | undefined;
+      const bytes = Number(edge?.size) || 0;
+      if (!rawName || bytes <= 0) continue;
+      const name = rawName === "Blade" ? "PHP" : rawName;
+      langWeights.set(name, (langWeights.get(name) || 0) + bytes);
+      if (edge?.node?.color && !langColors.has(name)) {
+        langColors.set(name, edge.node.color as string);
+      }
+    }
+  }
+
   const stats = computeStats(days);
 
   return {
@@ -236,7 +276,7 @@ async function fetchFromGraphQL(
     year,
     ...stats,
     days,
-    languages: [],
+    languages: formatTopLanguages(langWeights, langColors),
     source: "graphql",
   };
 }
@@ -247,7 +287,7 @@ async function fetchFromPublicApi(year: string): Promise<ContributionsPayload> {
   )}?y=${encodeURIComponent(year)}`;
 
   const res = await fetch(url, {
-    next: { revalidate: 3600 },
+    next: { revalidate: CACHE_SECONDS },
   });
 
   if (!res.ok) {
@@ -291,16 +331,28 @@ export async function GET(request: NextRequest) {
   const token = process.env.GITHUB_TOKEN;
 
   try {
+    if (token) {
+      const payload = await fetchFromGraphQL(year, token);
+      if (payload.languages.length === 0) {
+        payload.languages = await fetchTopLanguagesFallback(token);
+      }
+      return NextResponse.json(payload, {
+        headers: {
+          "Cache-Control": `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=600`,
+        },
+      });
+    }
+
     const [payload, languages] = await Promise.all([
-      token ? fetchFromGraphQL(year, token) : fetchFromPublicApi(year),
-      fetchTopLanguages(token),
+      fetchFromPublicApi(year),
+      fetchTopLanguagesFallback(),
     ]);
 
     payload.languages = languages;
 
     return NextResponse.json(payload, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=600`,
       },
     });
   } catch (error) {
@@ -309,13 +361,12 @@ export async function GET(request: NextRequest) {
       try {
         const [fallback, languages] = await Promise.all([
           fetchFromPublicApi(year),
-          fetchTopLanguages(token),
+          fetchTopLanguagesFallback(token),
         ]);
         fallback.languages = languages;
         return NextResponse.json(fallback, {
           headers: {
-            "Cache-Control":
-              "public, s-maxage=1800, stale-while-revalidate=86400",
+            "Cache-Control": `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=600`,
           },
         });
       } catch {
