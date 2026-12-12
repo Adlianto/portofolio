@@ -151,10 +151,10 @@ export default function ProjectsSection() {
   const prefetchedSlugsRef = useRef(new Set<string>());
 
   const prefetchProject = useCallback(
-    (slug: string) => {
-      if (prefetchedSlugsRef.current.has(slug)) return;
-      prefetchedSlugsRef.current.add(slug);
-      router.prefetch(`/works/${slug}`);
+    (_slug: string) => {
+      if (prefetchedSlugsRef.current.has("archive")) return;
+      prefetchedSlugsRef.current.add("archive");
+      router.prefetch("/archive");
     },
     [router]
   );
@@ -175,7 +175,9 @@ export default function ProjectsSection() {
 
   const openProject = useCallback(
     (project: ProjectItem) => {
-      navigateTo(`/works/${project.slug}`, { label: project.title });
+      navigateTo(`/archive?project=${encodeURIComponent(project.slug)}`, {
+        label: project.title,
+      });
     },
     [navigateTo]
   );

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
-import { ALL_PROJECTS, type ProjectItem } from "@/lib/projects";
+import { ALL_PROJECTS, getProjectBySlug, type ProjectItem } from "@/lib/projects";
 import Navbar from "@/components/ui/Navbar";
 import { useTheme } from "@/components/ui/ThemeProvider";
 import { usePageTransition } from "@/components/ui/PageTransitionProvider";
@@ -49,8 +49,19 @@ export default function ArchiveExperience() {
   const openProjectDetail = useCallback((project: ProjectItem) => {
     overscrollAccRef.current = 0;
     transitioningRef.current = false;
+    activeProjectRef.current = project;
     setHoveredProject(null);
     setActiveProject(project);
+
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        `/archive?project=${encodeURIComponent(project.slug)}`
+      );
+    } catch {
+      // Ignore history errors
+    }
 
     requestAnimationFrame(() => {
       if (projectViewRef.current) {
@@ -71,11 +82,27 @@ export default function ArchiveExperience() {
 
   const closeProjectDetail = useCallback(() => {
     setIsDetailVisible(false);
+    try {
+      window.history.replaceState(null, "", "/archive");
+    } catch {
+      // Ignore history errors
+    }
     window.setTimeout(() => {
       setActiveProject(null);
       spiralRef.current?.revealProjects();
     }, 260);
   }, []);
+
+  // Auto-open project detail when arriving via /archive?project=<slug> from homepage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const slug = new URLSearchParams(window.location.search).get("project");
+    if (!slug) return;
+    const matched = getProjectBySlug(slug);
+    if (matched) {
+      openProjectDetail(matched);
+    }
+  }, [openProjectDetail]);
 
   // Initialize Three.js 3D Spiral with ALL_PROJECTS from lib/projects.ts
   useEffect(() => {

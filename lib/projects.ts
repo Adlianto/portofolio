@@ -323,8 +323,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Workspace Switch", value: "0ms Instant" },
       { label: "Bundle Overhead", value: "Zero-Bloat" },
     ],
-    stack: ["HTML", "Tailwind CSS", "JavaScript"],
-    repoUrl: "https://github.com/Adlianto",
+    stack: ["HTML", "Tailwind CSS", "JavaScript"],    repoUrl: "https://github.com/Adlianto",
     imageSrc: "/project/download.jpg",
     theme: {
       bg: "#ECECE8",
