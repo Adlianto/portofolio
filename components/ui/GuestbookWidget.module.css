@@ -25,7 +25,7 @@
   --gb-ok: #4ade80;
 }
 
-/* Floating Bottom-Right Trigger Pill */
+/* Floating Bottom-Right Minimal Icon-Only Glass Trigger */
 .triggerBtn {
   position: fixed;
   right: 24px;
@@ -33,14 +33,15 @@
   z-index: 45;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 40px;
-  padding: 0 16px;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--gb-hairline-strong);
-  background: color-mix(in srgb, var(--gb-bg) 78%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--gb-bg) 55%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: var(--gb-ink);
   cursor: pointer;
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.35);
@@ -62,33 +63,10 @@
   transform: scale(0.95);
 }
 
-.triggerLabel {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.triggerCount {
-  font-size: 10px;
-  opacity: 0.62;
-  padding-left: 6px;
-  border-left: 1px solid currentColor;
-}
-
 @media (max-width: 639px) {
   .triggerBtn {
     right: 16px;
     bottom: 18px;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .triggerLabel,
-  .triggerCount {
-    display: none;
   }
 }
 

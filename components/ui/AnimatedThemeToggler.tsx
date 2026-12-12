@@ -94,7 +94,7 @@ export function AnimatedThemeToggler({
       onClick={handleToggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`inline-flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-black/15 bg-white/85 text-[#111111] backdrop-blur-md transition-all duration-200 hover:border-black/30 hover:bg-white active:scale-95 dark:border-white/[0.13] dark:bg-[#161616]/85 dark:text-white/90 dark:hover:border-white/30 dark:hover:bg-[#222222] ${className}`}
+      className={`inline-flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-black/15 bg-[#F3F2EE]/55 text-[#111111] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-all duration-200 hover:border-black/35 hover:bg-[#111111] hover:text-[#F3F2EE] active:scale-95 dark:border-white/20 dark:bg-[#0B0B0B]/55 dark:text-[#F3F2EE] dark:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)] dark:hover:border-white/40 dark:hover:bg-[#F3F2EE] dark:hover:text-[#0B0B0B] ${className}`}
     >
       {isDark ? (
         <Sun className="h-[16px] w-[16px]" aria-hidden="true" />

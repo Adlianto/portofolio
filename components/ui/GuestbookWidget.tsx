@@ -239,7 +239,7 @@ export default function GuestbookWidget() {
 
   return (
     <div className={styles.widgetRoot}>
-      {/* Floating Bottom-Right Trigger */}
+      {/* Floating Bottom-Right Icon-Only Trigger */}
       <button
         type="button"
         onClick={() => {
@@ -252,16 +252,11 @@ export default function GuestbookWidget() {
           }
         }}
         aria-label="Open guestbook"
+        title="Guestbook"
         aria-expanded={open}
         className={styles.triggerBtn}
       >
-        <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className={`font-mono ${styles.triggerLabel}`}>Guestbook</span>
-        {entries.length > 0 && (
-          <span className={`font-mono ${styles.triggerCount}`}>
-            {String(entries.length).padStart(2, "0")}
-          </span>
-        )}
+        <MessageSquare className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
       </button>
 
       {/* Lazy-mount Backdrop + Drawer only after first click (zero idle DOM) */}

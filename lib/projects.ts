@@ -71,7 +71,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Core Modules", value: "POS + COA + GL" },
     ],
     stack: ["Laravel", "Inertia.js", "React", "Tailwind CSS", "PostgreSQL"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/1086141635192446507.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#0F1715",
@@ -108,7 +108,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Access Tiers", value: "RBAC 2-Tier" },
     ],
     stack: ["Laravel", "React", "TypeScript", "PostgreSQL", "REST API"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/1122451907171013964.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#0B1324",
@@ -145,7 +145,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Layout Shift", value: "0.00 CLS" },
     ],
     stack: ["Next.js", "GSAP", "Three.js", "Tailwind CSS"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/545076361149159500.jpg",
     theme: {
       bg: "#F4F1EA",
       primary: "#FF7A3D",
@@ -160,7 +160,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
     id: "cek-ai-rust",
     slug: "cek-ai-rust",
     index: "04",
-    title: "cek-ai — Stylometric Analyzer",
+    title: "cek-ai Stylometric Analyzer",
     category: "CLI & Local Tooling",
     year: "2026",
     role: "Systems Programming & Heuristic Engine",
@@ -180,7 +180,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Interfaces", value: "CLI + Web UI" },
     ],
     stack: ["Rust", "CLI", "TypeScript", "Web UI"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/582934745524393288.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#120F24",
@@ -216,7 +216,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Solver", value: "Geodesic Step" },
     ],
     stack: ["C++", "Ray Marching", "Graphics"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/931822979147576832.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#16100B",
@@ -252,7 +252,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Distribution", value: "Standalone EXE" },
     ],
     stack: ["Python", "Win32 API", "PyInstaller"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/Dimensi_ 1200 x 740_.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#0D161E",
@@ -288,7 +288,7 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Runtime", value: "ONNX Local" },
     ],
     stack: ["Python", "ONNX", "JavaScript"],
-    imageSrc: "/download.jpg",
+    imageSrc: "/project/guineapocalypse!!!.jpg",
     repoUrl: "https://github.com/Adlianto",
     theme: {
       bg: "#191122",
@@ -324,8 +324,8 @@ export const ALL_PROJECTS: ProjectItem[] = [
       { label: "Bundle Overhead", value: "Zero-Bloat" },
     ],
     stack: ["HTML", "Tailwind CSS", "JavaScript"],
-    imageSrc: "/download.jpg",
     repoUrl: "https://github.com/Adlianto",
+    imageSrc: "/project/download.jpg",
     theme: {
       bg: "#ECECE8",
       primary: "#10B981",

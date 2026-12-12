@@ -489,10 +489,10 @@ export default function Navbar({
               onClick={toggleMenu}
               aria-expanded={menuOpen}
               aria-controls="portfolio-menu-overlay"
-              className={`inline-flex h-[36px] min-w-[88px] cursor-pointer items-center justify-center gap-2.5 rounded-full border px-4 text-[12.5px] font-medium uppercase tracking-[0.08em] backdrop-blur-md transition-all duration-300 active:scale-95 ${
+              className={`inline-flex h-[36px] min-w-[88px] cursor-pointer items-center justify-center gap-2.5 rounded-full border px-4 text-[12.5px] font-medium uppercase tracking-[0.08em] backdrop-blur-xl transition-all duration-300 active:scale-95 ${
                 menuOpen
                   ? openBtnTone
-                  : "border-black/15 bg-white/85 text-[#111111] hover:border-black/30 hover:bg-white dark:border-white/[0.13] dark:bg-[#161616]/85 dark:text-white/90 dark:hover:border-white/30 dark:hover:bg-[#222222]"
+                  : "border-black/15 bg-[#F3F2EE]/55 text-[#111111] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] hover:border-black/35 hover:bg-[#111111] hover:text-[#F3F2EE] dark:border-white/20 dark:bg-[#0B0B0B]/55 dark:text-[#F3F2EE] dark:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)] dark:hover:border-white/40 dark:hover:bg-[#F3F2EE] dark:hover:text-[#0B0B0B]"
               } ${menuOpen ? styles.isOpen : ""}`}
             >
               <span className={styles.toggleLabelWrap}>

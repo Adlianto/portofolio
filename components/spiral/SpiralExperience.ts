@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getMuxPoster, type SpiralProject } from "@/lib/spiral-projects";
+import type { ProjectItem } from "@/lib/projects";
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const clamp = (v: number, min: number, max: number): number =>
@@ -105,7 +105,7 @@ void main() {
 }
 `;
 
-function createFallbackTexture(project: SpiralProject): THREE.CanvasTexture {
+function createFallbackTexture(project: ProjectItem): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 640;
   canvas.height = 380;
@@ -113,14 +113,14 @@ function createFallbackTexture(project: SpiralProject): THREE.CanvasTexture {
 
   if (ctx) {
     const grad = ctx.createLinearGradient(0, 0, 640, 380);
-    grad.addColorStop(0, "#141418");
-    grad.addColorStop(0.6, project.accent || "#21ffc0");
-    grad.addColorStop(1, "#0a0a0a");
+    grad.addColorStop(0, project.theme.bg || "#141418");
+    grad.addColorStop(0.65, project.theme.surface || "#1c1c20");
+    grad.addColorStop(1, "#0b0b0b");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 640, 380);
 
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
-    ctx.font = "600 32px 'Helvetica Neue', Arial, sans-serif";
+    ctx.fillStyle = "rgba(243,242,238,0.9)";
+    ctx.font = "600 28px 'Inter Tight', Arial, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(project.title, 320, 190);
@@ -146,7 +146,7 @@ interface PlaneUniforms {
 
 class ProjectPlane extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
   public readonly experience: SpiralExperience;
-  public readonly project: SpiralProject;
+  public readonly project: ProjectItem;
   public readonly index: number;
   public readonly projectsCount: number;
   public readonly centerIndex: number;
@@ -171,7 +171,7 @@ class ProjectPlane extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
   constructor(
     experience: SpiralExperience,
     index: number,
-    project: SpiralProject,
+    project: ProjectItem,
     projectsCount: number,
     geometry: THREE.PlaneGeometry,
     texture: THREE.Texture
@@ -273,16 +273,16 @@ class ProjectPlane extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
 }
 
 export interface SpiralCallbacks {
-  onHover?: (project: SpiralProject | null) => void;
-  onSelect?: (project: SpiralProject) => void;
+  onHover?: (project: ProjectItem | null) => void;
+  onSelect?: (project: ProjectItem) => void;
   onReady?: () => void;
 }
 
 export class SpiralExperience {
   public readonly canvas: HTMLCanvasElement;
-  public readonly projects: SpiralProject[];
-  private readonly onHover: (project: SpiralProject | null) => void;
-  private readonly onSelect: (project: SpiralProject) => void;
+  public readonly projects: ProjectItem[];
+  private readonly onHover: (project: ProjectItem | null) => void;
+  private readonly onSelect: (project: ProjectItem) => void;
   private readonly onReady: () => void;
 
   private width = 1;
@@ -333,7 +333,7 @@ export class SpiralExperience {
 
   constructor(
     canvas: HTMLCanvasElement,
-    projects: SpiralProject[],
+    projects: ProjectItem[],
     callbacks: SpiralCallbacks = {}
   ) {
     this.canvas = canvas;
@@ -450,9 +450,7 @@ export class SpiralExperience {
     });
 
     this.projects.forEach((project) => {
-      const url =
-        project.imageUrl ||
-        getMuxPoster(project.playbackId, project.thumbTime, 768, 452);
+      const url = project.imageSrc || "/project/download.jpg";
 
       loader.load(
         url,
