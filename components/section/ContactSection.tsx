@@ -6,7 +6,13 @@ import { useTheme } from "../ui/ThemeProvider";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./ContactSection.module.css";
 
-const EMAIL = "abcdefgh.dev@example.com";
+const EMAIL = "adlianto008@gmail.com";
+const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+  EMAIL
+)}&su=${encodeURIComponent("Project Inquiry")}`;
+const MAILTO_URL = `mailto:${EMAIL}?subject=${encodeURIComponent(
+  "Project Inquiry"
+)}`;
 
 export default function ContactSection() {
   const { theme } = useTheme();
@@ -108,7 +114,15 @@ export default function ContactSection() {
     );
     io.observe(section);
 
-    return () => {
+    const handleEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile) {
+      e.preventDefault();
+      window.location.href = MAILTO_URL;
+    }
+  };
+
+  return () => {
       unbindScroll();
       io.disconnect();
       resizeObserver.disconnect();
@@ -146,6 +160,14 @@ export default function ContactSection() {
   const handleCtaPointerLeave = () => {
     if (!iconRef.current) return;
     iconRef.current.style.transform = "";
+  };
+
+  const handleEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile) {
+      e.preventDefault();
+      window.location.href = MAILTO_URL;
+    }
   };
 
   return (
@@ -248,7 +270,10 @@ export default function ContactSection() {
           </h2>
 
           <a
-            href={`mailto:${EMAIL}`}
+            href={GMAIL_COMPOSE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleEmailClick}
             onPointerMove={handleCtaPointerMove}
             onPointerLeave={handleCtaPointerLeave}
             className={styles.emailCta}

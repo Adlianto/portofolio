@@ -604,11 +604,20 @@ export default function Navbar({
                   Email
                 </span>
                 <a
-                  href="mailto:abcdefgh.dev@example.com"
+                  href="https://mail.google.com/mail/?view=cm&fs=1&to=adlianto008%40gmail.com&su=Project%20Inquiry"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                      e.preventDefault();
+                      window.location.href =
+                        "mailto:adlianto008@gmail.com?subject=Project%20Inquiry";
+                    }
+                  }}
                   tabIndex={menuOpen ? 0 : -1}
                   className={`text-[12.5px] transition-colors ${rightSubText}`}
                 >
-                  abcdefgh.dev@example.com
+                  adlianto008@gmail.com
                 </a>
               </div>
 
